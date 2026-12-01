@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Routes,
@@ -14,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import NotFound from "./pages/NotFound";
 
 function App() {
   const [status, setStatus] = useState<string>("checking...");
@@ -83,10 +83,7 @@ function App() {
       />
 
       {/* Invalid routes */}
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

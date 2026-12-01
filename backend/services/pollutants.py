@@ -1,6 +1,5 @@
 import math
 from datetime import datetime, timedelta, timezone
-
 POLLUTANTS = ["pm25", "pm10", "no2", "o3", "co"]
 POLLUTANT_ALIASES = {
     "pm25": "pm25",
@@ -19,8 +18,6 @@ EXPECTED_UNITS = {
     "o3": {"µg/m³", "ppm", "ppb"},
     "co": {"µg/m³", "mg/m³", "ppm", "ppb"},
 }
-
-
 def haversine_km(lat1, lon1, lat2, lon2):
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -28,8 +25,6 @@ def haversine_km(lat1, lon1, lat2, lon2):
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(a))
-
-
 def validate_value(value, max_value=100000):
     """Return a float for a valid measurement, else None."""
     try:
@@ -39,15 +34,11 @@ def validate_value(value, max_value=100000):
     if not math.isfinite(v) or v < 0 or v > max_value:
         return None
     return v
-
-
 def to_int(value):
     try:
         return int(float(value))
     except (TypeError, ValueError):
         return None
-
-
 def clean_unit(unit):
     if not unit:
         return None
@@ -59,8 +50,6 @@ def clean_unit(unit):
     if u.lower() in ("ppm", "ppb"):
         return u.lower()
     return u
-
-
 def parse_timestamp(iso=None, s=None, tz=None):
     """Parse a provider time into UTC. Returns None if unreadable."""
     for candidate in (iso, f"{s}{tz}" if s and tz else s):
@@ -74,8 +63,6 @@ def parse_timestamp(iso=None, s=None, tz=None):
             dt = dt.replace(tzinfo=timezone.utc)
         return dt.astimezone(timezone.utc)
     return None
-
-
 def aqi_category(value):
     for limit, label in [
         (50, "Good"),
@@ -87,8 +74,6 @@ def aqi_category(value):
         if value <= limit:
             return label
     return "Hazardous"
-
-
 def normalize_openaq_station(location, sensor_map, latest_results, lat, lon, now=None):
     """Turn one OpenAQ location plus its latest values into a clean station.
 
@@ -100,7 +85,6 @@ def normalize_openaq_station(location, sensor_map, latest_results, lat, lon, now
         s_lat, s_lon = float(coords["latitude"]), float(coords["longitude"])
     except (KeyError, TypeError, ValueError):
         return None, 0
-
     newest = {}
     dropped = 0
     for item in latest_results:
@@ -121,12 +105,10 @@ def normalize_openaq_station(location, sensor_map, latest_results, lat, lon, now
         ):
             dropped += 1
             continue
-
         unit = clean_unit(sensor.get("units"))
         if unit not in EXPECTED_UNITS[name]:
             dropped += 1
             continue
-
         current = newest.get(name)
         if current is None or ts > current["timestamp"]:
             newest[name] = {
@@ -136,10 +118,8 @@ def normalize_openaq_station(location, sensor_map, latest_results, lat, lon, now
                 "timestamp": ts,
                 "source": "openaq",
             }
-
     if not newest:
         return None, dropped
-
     provider = (location.get("provider") or {}).get("name")
     station = {
         "id": str(location.get("id")),
@@ -153,8 +133,6 @@ def normalize_openaq_station(location, sensor_map, latest_results, lat, lon, now
         "measurements": list(newest.values()),
     }
     return station, dropped
-
-
 def normalize_waqi(data, lat, lon, now=None):
     """Turn a WAQI feed into a clean AQI value, pollutant indices and a station."""
     now = now or datetime.now(timezone.utc)
@@ -163,7 +141,6 @@ def normalize_waqi(data, lat, lon, now=None):
     if not isinstance(data, dict) or not data:
         result["warnings"].append("WAQI returned no station data for this location")
         return result
-
     t = data.get("time") or {}
     ts = parse_timestamp(iso=t.get("iso"), s=t.get("s"), tz=t.get("tz"))
     if ts is None or ts > now + timedelta(hours=1):
@@ -172,7 +149,6 @@ def normalize_waqi(data, lat, lon, now=None):
     if now - ts > MAX_AGE:
         result["warnings"].append("WAQI reading is older than 24 hours and was ignored")
         return result
-
     city = data.get("city") or {}
     geo = city.get("geo") or []
     distance = None
@@ -187,14 +163,12 @@ def normalize_waqi(data, lat, lon, now=None):
             f"The nearest WAQI station is {distance} km away, so its reading was not used"
         )
         return result
-
     # WAQI pollutant values are AQI sub-indices, not concentrations
     iaqi = data.get("iaqi") or {}
     for key in POLLUTANTS:
         v = validate_value((iaqi.get(key) or {}).get("v"), max_value=1000)
         if v is not None:
             result["indices"][key] = v
-
     station_name = city.get("name") or "WAQI station"
     aqi_value = to_int(data.get("aqi"))
     if aqi_value is not None and 0 <= aqi_value <= 1000:
@@ -208,7 +182,6 @@ def normalize_waqi(data, lat, lon, now=None):
         }
     else:
         result["warnings"].append("The WAQI station has no AQI value right now")
-
     if result["aqi"] or result["indices"]:
         result["station"] = {
             "id": str(data.get("idx") or "waqi"),
@@ -231,8 +204,6 @@ def normalize_waqi(data, lat, lon, now=None):
             ],
         }
     return result
-
-
 def summarize_pollutants(stations):
     """For each pollutant, take the reading from the nearest OpenAQ station that has it."""
     summary = []
@@ -254,8 +225,6 @@ def summarize_pollutants(stations):
                 )
                 break
     return summary
-    
-
 # US EPA breakpoints (the scale WAQI uses): concentration low, high, index low, high
 PM25_BREAKPOINTS = [
     (0.0, 12.0, 0, 50),
@@ -275,15 +244,11 @@ PM10_BREAKPOINTS = [
     (425, 504, 301, 400),
     (505, 604, 401, 500),
 ]
-
-
 def _sub_index(value, table):
     for c_lo, c_hi, i_lo, i_hi in table:
         if c_lo <= value <= c_hi:
             return round((i_hi - i_lo) / (c_hi - c_lo) * (value - c_lo) + i_lo)
     return 500 if value > table[-1][1] else None
-
-
 def estimate_aqi(pollutant_summary):
     """Estimate a US EPA AQI from PM2.5 and PM10 concentrations in µg/m³."""
     candidates = []
@@ -298,7 +263,6 @@ def estimate_aqi(pollutant_summary):
             continue
         if idx is not None:
             candidates.append((idx, p))
-
     if not candidates:
         return None
     idx, p = max(candidates, key=lambda c: c[0])

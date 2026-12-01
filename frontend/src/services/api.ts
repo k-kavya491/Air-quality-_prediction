@@ -119,9 +119,50 @@ export interface PasswordChangePayload {
   new_password: string;
 }
 
+// Forecast types
+
+export interface HealthAdvice {
+  category: string;
+  color: string;
+  health_message: string;
+  sensitive_message: string;
+  recommended_actions: string[];
+  outdoor_activity: "unrestricted" | "moderate" | "limit" | "avoid";
+  is_unhealthy_for_all: boolean;
+}
+
+export interface PredictionInterval {
+  predicted: number;
+  lower_90: number;
+  upper_90: number;
+  method: "empirical" | "heuristic";
+  coverage_level: number;
+}
+
+export interface ForecastHorizon {
+  horizon_hours: number;
+  lstm: number;
+  gru: number;
+  persistence: number;
+  health_advice?: HealthAdvice;
+  prediction_interval?: PredictionInterval;
+}
+
+export interface ForecastResponse {
+  city: string;
+  status: string;
+  data_source: "live" | "historical_dataset" | string;
+  last_observation: string;
+  latest_dataset_observation: string | null;
+  using_older_window: boolean;
+  latest_estimated_aqi: number;
+  forecasts: ForecastHorizon[];
+  warning: string;
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
-  timeout: 60000,
+  timeout: 90000,
 });
 
 // Existing API functions
@@ -180,5 +221,183 @@ export const updateUserProfile = (
   payload: HealthProfilePayload,
 ) =>
   api.put<HealthProfile>(`/users/${userId}/profile`, payload);
+
+// Forecast API
+
+export const getCityForecast = (city: string) =>
+  api.get<ForecastResponse>(`/forecast/${encodeURIComponent(city)}`);
+
+// ── Spatial interpolation types ───────────────────────────────────────────
+
+export interface StationPoint {
+  station_id: string;
+  station_name: string;
+  latitude: number;
+  longitude: number;
+  distance_km: number;
+  value: number;
+  source: string;
+}
+
+export interface InterpolatedAQIResponse {
+  latitude: number;
+  longitude: number;
+  method: string;
+  estimated_aqi: number | null;
+  aqi_category: string | null;
+  variance: number | null;
+  stations_used: number;
+  nearest_station_km: number | null;
+  is_covered: boolean;
+  stations: StationPoint[];
+  warning: string | null;
+}
+
+export interface MethodResult {
+  method: string;
+  estimated_value: number | null;
+  variance: number | null;
+  stations_used: number;
+  nearest_station_km: number | null;
+  is_covered: boolean;
+  warning: string | null;
+}
+
+export interface ComparisonResponse {
+  latitude: number;
+  longitude: number;
+  reference_aqi: number | null;
+  idw: MethodResult;
+  kriging: MethodResult;
+  idw_error: number | null;
+  kriging_error: number | null;
+  better_method: "idw" | "kriging" | "tie" | null;
+  stations: StationPoint[];
+}
+
+export interface HeatmapPoint {
+  lat: number;
+  lon: number;
+  aqi: number | null;
+  is_covered: boolean;
+}
+
+export interface HeatmapResponse {
+  city: string;
+  method: string;
+  grid_rows: number;
+  grid_cols: number;
+  stations_used: number;
+  grid: HeatmapPoint[];
+  warning: string | null;
+}
+
+// ── Spatial interpolation API calls ──────────────────────────────────────
+
+export const getInterpolatedAQI = (
+  lat: number,
+  lon: number,
+  method: "idw" | "kriging" = "idw",
+) =>
+  api.get<InterpolatedAQIResponse>("/air-quality/interpolated", {
+    params: { lat, lon, method },
+  });
+
+export const compareInterpolationMethods = (
+  lat: number,
+  lon: number,
+  referenceAqi?: number,
+) =>
+  api.get<ComparisonResponse>("/air-quality/compare-methods", {
+    params: { lat, lon, ...(referenceAqi != null ? { reference_aqi: referenceAqi } : {}) },
+  });
+
+export const getCityHeatmap = (
+  city: string,
+  method: "idw" | "kriging" = "idw",
+) =>
+  api.get<HeatmapResponse>(`/air-quality/heatmap/${encodeURIComponent(city)}`, {
+    params: { method },
+  });
+
+// ── Route pollution types ─────────────────────────────────────────────────
+
+export interface RouteRequest {
+  // Accept place names (preferred) or raw coordinates
+  from_place?: string;
+  to_place?: string;
+  from_lat?: number;
+  from_lon?: number;
+  to_lat?: number;
+  to_lon?: number;
+  from_label?: string;
+  to_label?: string;
+}
+
+export interface RouteSegment {
+  segment_index: number;
+  lat: number;
+  lon: number;
+  estimated_aqi: number;
+  time_seconds: number;
+  exposure_aqi_hours: number;
+  is_covered: boolean;
+  aqi_source: string;
+}
+
+export interface RouteWaypoint {
+  lat: number;
+  lon: number;
+}
+
+export interface AnalysedRoute {
+  label: string;
+  distance_m: number;
+  duration_s: number;
+  avg_aqi: number | null;
+  total_exposure: number;
+  uncovered_pct: number;
+  segments: RouteSegment[];
+  waypoints: RouteWaypoint[];
+  warnings: string[];
+}
+
+export interface RouteSummary {
+  label: string;
+  distance_km: number;
+  duration_min: number;
+  avg_aqi: number | null;
+  total_exposure: number;
+  uncovered_pct: number;
+  is_recommended: boolean;
+  warnings: string[];
+}
+
+export interface RouteResponse {
+  from_lat: number;
+  from_lon: number;
+  to_lat: number;
+  to_lon: number;
+  from_label: string | null;
+  to_label: string | null;
+  routes: AnalysedRoute[];
+  comparison: RouteSummary[];
+  recommended_label: string;
+  recommended_reason: string;
+}
+
+// ── Route pollution API calls ──────────────────────────────────────────────
+
+export interface GeocodeResponse {
+  lat: number;
+  lon: number;
+  formatted_address: string;
+}
+
+export const geocodePlace = (place: string) =>
+  api.get<GeocodeResponse>("/route/geocode", { params: { place } });
+
+export const estimateRoutePollution = (payload: RouteRequest) =>
+  api.post<RouteResponse>("/route/pollution-estimate", payload);
 
 export default api;

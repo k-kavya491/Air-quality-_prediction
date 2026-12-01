@@ -1,0 +1,17 @@
+model,horizon_hours,mae,rmse
+Original LSTM,1,45.516,55.6
+Original LSTM,3,44.198,54.582
+Original LSTM,6,41.569,51.505
+Original LSTM,24,35.219,44.711
+GRU,1,18.026,35.742
+GRU,3,17.742,37.972
+GRU,6,17.988,41.434
+GRU,24,38.178,61.328
+Scaled LSTM,1,28.228,51.04
+Scaled LSTM,3,31.002,54.438
+Scaled LSTM,6,28.373,52.405
+Scaled LSTM,24,39.604,56.298
+Persistence,1,1.877,3.424
+Persistence,3,4.55,6.957
+Persistence,6,8.57,12.945
+Persistence,24,34.012,53.046

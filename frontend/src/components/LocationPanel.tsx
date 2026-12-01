@@ -1,15 +1,12 @@
-
 import { useEffect, useState } from "react";
 import useGeolocation from "../hooks/useGeolocation";
 import { getCurrentAirQuality } from "../services/api";
 import { colorFor } from "../utils/aqi";
 import PollutionMap, { type MapStation } from "./PollutionMap";
-
 const SOURCE_LABELS: Record<string, string> = {
   waqi: "Reported by a WAQI station",
   openaq_calculated: "Calculated from PM readings (US EPA scale)",
 };
-
 interface AQIReading {
   value: number;
   category: string;
@@ -17,7 +14,6 @@ interface AQIReading {
   source: string;
   timestamp?: string | null;
 }
-
 interface Pollutant {
   parameter: string;
   value: number;
@@ -26,31 +22,23 @@ interface Pollutant {
   distance_km: number;
   timestamp: string;
 }
-
 interface AirQualityData {
   aqi: AQIReading | null;
   stations: MapStation[];
   pollutants: Pollutant[];
   warnings: string[];
 }
-
 export default function LocationPanel() {
   const { status, location, error, requestLocation } = useGeolocation();
-
   const [air, setAir] = useState<AirQualityData | null>(null);
   const [airError, setAirError] = useState<string | null>(null);
-
   const lat = location?.latitude;
   const lon = location?.longitude;
-
   useEffect(() => {
     if (lat == null || lon == null) return;
-
     let cancelled = false;
-
     setAir(null);
     setAirError(null);
-
     getCurrentAirQuality(lat, lon)
       .then((res) => {
         if (!cancelled) {
@@ -71,24 +59,20 @@ export default function LocationPanel() {
                   }
                 ).response?.data?.detail
               : undefined;
-
           setAirError(
             message || "Could not load air quality for your location."
           );
         }
       });
-
     return () => {
       cancelled = true;
     };
   }, [lat, lon]);
-
   const aqiStation = air?.aqi
     ? air.stations.find(
         (station) => station.name === air.aqi?.station
       )
     : null;
-
   return (
     <div>
       {status === "idle" && (
@@ -97,41 +81,34 @@ export default function LocationPanel() {
             Share your location to see air quality near you.
             Your browser will ask for permission first.
           </p>
-
           <button className="btn" onClick={requestLocation}>
             Share my location
           </button>
         </>
       )}
-
       {status === "requesting" && (
         <p className="placeholder">
           Waiting for permission and locating you...
         </p>
       )}
-
       {error && (
         <div className="error-box">{error.message}</div>
       )}
-
       {location && (
         <div className="coords">
           <p>
             Latitude:{" "}
             <strong>{location.latitude.toFixed(5)}</strong>
           </p>
-
           <p>
             Longitude:{" "}
             <strong>{location.longitude.toFixed(5)}</strong>
           </p>
-
           {location.accuracy_m != null && (
             <p>
               Accuracy: ± {Math.round(location.accuracy_m)} m
             </p>
           )}
-
           <p>
             Captured:{" "}
             {new Date(location.captured_at).toLocaleString()}

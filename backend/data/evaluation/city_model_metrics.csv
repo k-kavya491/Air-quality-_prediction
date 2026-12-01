@@ -1,0 +1,97 @@
+city,model,horizon_hours,test_sequences,mae,rmse
+visakhapatnam,Persistence,1,13,1.691,2.075
+visakhapatnam,Persistence,3,13,4.413,5.006
+visakhapatnam,Persistence,6,13,8.425,8.995
+visakhapatnam,Persistence,24,13,23.261,26.641
+visakhapatnam,Original LSTM,1,13,33.239,33.83
+visakhapatnam,Original LSTM,3,13,29.496,30.022
+visakhapatnam,Original LSTM,6,13,23.739,24.132
+visakhapatnam,Original LSTM,24,13,41.879,44.318
+visakhapatnam,GRU,1,13,11.745,11.93
+visakhapatnam,GRU,3,13,7.496,7.697
+visakhapatnam,GRU,6,13,2.7,3.044
+visakhapatnam,GRU,24,13,25.778,29.193
+visakhapatnam,Scaled LSTM,1,13,2.076,2.434
+visakhapatnam,Scaled LSTM,3,13,4.609,5.294
+visakhapatnam,Scaled LSTM,6,13,6.666,7.594
+visakhapatnam,Scaled LSTM,24,13,38.378,45.386
+hyderabad,Persistence,1,13,0.627,0.805
+hyderabad,Persistence,3,13,1.422,1.576
+hyderabad,Persistence,6,13,1.918,2.157
+hyderabad,Persistence,24,13,7.485,7.59
+hyderabad,Original LSTM,1,13,20.258,20.275
+hyderabad,Original LSTM,3,13,18.99,19.021
+hyderabad,Original LSTM,6,13,16.843,16.903
+hyderabad,Original LSTM,24,13,3.535,3.58
+hyderabad,GRU,1,13,12.129,12.493
+hyderabad,GRU,3,13,10.588,11.103
+hyderabad,GRU,6,13,9.118,9.443
+hyderabad,GRU,24,13,3.612,4.562
+hyderabad,Scaled LSTM,1,13,10.835,13.554
+hyderabad,Scaled LSTM,3,13,12.371,13.639
+hyderabad,Scaled LSTM,6,13,8.868,11.712
+hyderabad,Scaled LSTM,24,13,15.467,17.089
+delhi,Persistence,1,13,4.469,6.856
+delhi,Persistence,3,13,9.344,12.038
+delhi,Persistence,6,13,16.244,19.068
+delhi,Persistence,24,13,45.248,50.255
+delhi,Original LSTM,1,13,43.443,44.207
+delhi,Original LSTM,3,13,41.053,41.495
+delhi,Original LSTM,6,13,40.645,41.368
+delhi,Original LSTM,24,13,81.371,82.231
+delhi,GRU,1,13,60.021,81.06
+delhi,GRU,3,13,63.86,87.038
+delhi,GRU,6,13,64.852,94.258
+delhi,GRU,24,13,57.803,75.118
+delhi,Scaled LSTM,1,13,110.063,115.582
+delhi,Scaled LSTM,3,13,115.609,122.17
+delhi,Scaled LSTM,6,13,106.712,117.659
+delhi,Scaled LSTM,24,13,69.334,86.836
+mumbai,Persistence,1,13,0.344,0.439
+mumbai,Persistence,3,13,0.866,1.023
+mumbai,Persistence,6,13,1.59,1.793
+mumbai,Persistence,24,13,1.193,1.266
+mumbai,Original LSTM,1,13,28.589,28.622
+mumbai,Original LSTM,3,13,28.917,28.943
+mumbai,Original LSTM,6,13,29.964,29.976
+mumbai,Original LSTM,24,13,37.134,37.151
+mumbai,GRU,1,13,5.707,6.335
+mumbai,GRU,3,13,5.591,6.176
+mumbai,GRU,6,13,5.053,5.472
+mumbai,GRU,24,13,2.607,3.122
+mumbai,Scaled LSTM,1,13,3.257,4.415
+mumbai,Scaled LSTM,3,13,1.944,2.247
+mumbai,Scaled LSTM,6,13,4.509,4.621
+mumbai,Scaled LSTM,24,13,3.872,5.06
+bengaluru,Persistence,1,6,0.019,0.028
+bengaluru,Persistence,3,6,0.022,0.034
+bengaluru,Persistence,6,6,0.037,0.045
+bengaluru,Persistence,24,6,0.075,0.085
+bengaluru,Original LSTM,1,6,27.837,27.837
+bengaluru,Original LSTM,3,6,28.785,28.785
+bengaluru,Original LSTM,6,6,30.512,30.512
+bengaluru,Original LSTM,24,6,37.273,37.273
+bengaluru,GRU,1,6,8.795,9.014
+bengaluru,GRU,3,6,8.345,8.585
+bengaluru,GRU,6,6,6.92,7.191
+bengaluru,GRU,24,6,1.843,2.295
+bengaluru,Scaled LSTM,1,6,6.718,6.982
+bengaluru,Scaled LSTM,3,6,14.684,14.697
+bengaluru,Scaled LSTM,6,6,4.458,4.666
+bengaluru,Scaled LSTM,24,6,8.949,9.154
+kolkata,Persistence,1,13,3.111,3.447
+kolkata,Persistence,3,13,8.798,9.529
+kolkata,Persistence,6,13,18.61,21.515
+kolkata,Persistence,24,13,108.538,109.88
+kolkata,Original LSTM,1,13,110.212,110.439
+kolkata,Original LSTM,3,13,109.646,109.845
+kolkata,Original LSTM,6,13,101.758,102.862
+kolkata,Original LSTM,24,13,11.23,12.568
+kolkata,GRU,1,13,4.789,5.489
+kolkata,GRU,3,13,5.51,6.683
+kolkata,GRU,6,13,13.324,18.422
+kolkata,GRU,24,13,117.86,118.38
+kolkata,Scaled LSTM,1,13,24.837,25.236
+kolkata,Scaled LSTM,3,13,28.007,30.675
+kolkata,Scaled LSTM,6,13,26.147,30.487
+kolkata,Scaled LSTM,24,13,85.116,85.752

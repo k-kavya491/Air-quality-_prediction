@@ -44,4 +44,12 @@ CITIES = {
 }
 
 DEFAULT_CITY = "delhi"
-TRACKED_CITIES = ["visakhapatnam", "delhi"]
+TRACKED_CITIES = [
+    "visakhapatnam",
+    "hyderabad",
+    "delhi",
+    "mumbai",
+    "chennai",
+    "bengaluru",
+    "kolkata",
+]

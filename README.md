@@ -203,19 +203,25 @@ The AirSense backend provides the following FastAPI endpoints.
 
 | Category | Endpoint | Purpose |
 |---|---|---|
-| Health | `/api/health` | Backend health check |
-| Health | `/api/health/db` | Database health check |
-| Users | `/api/users/register` | User registration |
-| Users | `/api/users/login` | User login |
-| Users | `/api/users/{user_id}` | User details and updates |
-| Users | `/api/users/{user_id}/profile` | Health sensitivity and notification preferences |
-| Users | `/api/users/{user_id}/password` | Password updates |
-| Location | `/api/location` | Submit location information |
-| Location | `/api/location/{user_id}/latest` | Retrieve the latest saved location |
-| Air Quality | `/api/air-quality/current` | Current AQI and pollutant measurements |
-| Dashboard | `/api/dashboard/cities` | Supported city information |
-| Dashboard | `/api/dashboard/overview` | Dashboard overview data |
-| Environmental | `/api/environmental/current` | Combined air quality, weather, and traffic information |
+| Health | `GET /api/health` | Backend health check |
+| Health | `GET /api/health/db` | Database connectivity (PostgreSQL + InfluxDB) |
+| Users | `POST /api/users/register` | User registration |
+| Users | `POST /api/users/login` | User login |
+| Users | `GET/PUT /api/users/{user_id}` | User details and name update |
+| Users | `GET/PUT /api/users/{user_id}/profile` | Health sensitivity and alert preferences |
+| Users | `PUT /api/users/{user_id}/password` | Password change |
+| Location | `POST /api/location` | Submit geolocation |
+| Location | `GET /api/location/{user_id}/latest` | Latest saved location |
+| Air Quality | `GET /api/air-quality/current` | Current AQI and pollutant measurements |
+| Air Quality | `GET /api/air-quality/interpolated` | IDW or Kriging AQI estimate at any point |
+| Air Quality | `GET /api/air-quality/compare-methods` | IDW vs Kriging comparison |
+| Air Quality | `GET /api/air-quality/heatmap/{city}` | City-wide interpolated AQI grid |
+| Environmental | `GET /api/environmental/current` | Combined AQI + weather + traffic |
+| Dashboard | `GET /api/dashboard/cities` | Supported cities list |
+| Dashboard | `GET /api/dashboard/overview` | City AQI overview |
+| Forecast | `GET /api/forecast/{city}` | LSTM/GRU/Persistence AQI forecasts (1–24 h) |
+| Route | `GET /api/route/geocode` | Convert place name to coordinates (Nominatim) |
+| Route | `POST /api/route/pollution-estimate` | Multi-route pollution exposure comparison |
 
 Interactive API documentation: `http://localhost:8000/docs`
 
@@ -223,38 +229,57 @@ Interactive API documentation: `http://localhost:8000/docs`
 
 ### Backend Testing
 
-Run automated tests from the backend directory:
-
 ```powershell
+cd backend
 python -m pytest tests -v
 ```
 
-Latest verified result: **17 tests passed**, with one deprecation warning.
+**Latest verified result: 132 passed, 1 warning**
 
-### Frontend Testing
+| Test file | Tests | Coverage |
+|---|---|---|
+| `test_users.py` | 14 | User registration, login, profile, password |
+| `test_interpolation.py` | 15 | IDW, Kriging, heatmap grid, coverage |
+| `test_forecast_service.py` | 15 | LSTM/GRU/Persistence forecast service |
+| `test_forecast_api.py` | 5 | Forecast API endpoint |
+| `test_environment_failures.py` | 11 | Environmental API error handling |
+| `test_environmental_cleaner.py` | 7 | Data cleaning pipeline |
+| `test_route_pollution.py` | 17 | Route segmentation, AQI, exposure, comparison |
+| `test_route_pollution_scenarios.py` | 31 | 11 real-world city-pair scenarios |
+| `test_geocoding.py` | 17 | Nominatim geocoding + route-with-place-names |
 
-Run the frontend production build:
+### Manual Route Pollution Test
+
+With backend running, test with place names (no coordinates needed):
 
 ```powershell
+curl.exe -X POST "http://127.0.0.1:8000/api/route/pollution-estimate" `
+  -H "Content-Type: application/json" `
+  -d "{\"from_place\":\"RK Beach, Visakhapatnam\",\"to_place\":\"Visakhapatnam Airport\"}"
+```
+
+Expected: JSON with `routes` (up to 3), `comparison` ranked by exposure, `recommended_label`.
+
+### Frontend Build
+
+```powershell
+cd frontend
 npm run build
 ```
 
-The frontend production build completed successfully.
+Build succeeds in ~1 second, output to `dist/`.
 
-### Integration Testing
+### Integration Verified
 
-The following functionality has been verified:
-
-- User profile updates and password changes
-- AQI and pollutant display
-- Weather and traffic information
-- City selection and dashboard updates
-- Browser geolocation and interactive pollution map
-- Combined environmental API response
-- Availability of air quality, weather, and traffic data
-- Invalid latitude and longitude validation
-- Historical environmental records in InfluxDB
-- Frontend-to-backend communication
+- User registration, login, profile management, password change
+- City AQI dashboard with bar chart and category breakdown
+- Weather, traffic, and pollutant measurements
+- Browser geolocation with interactive map
+- Spatial interpolation (IDW + Kriging) with heatmap overlay
+- AQI forecasts (LSTM, GRU, Persistence — 1 to 24 hours)
+- Route Pollution Planner — type any place name, get ranked routes in ~4 seconds
+- Route pollution estimation with multi-route comparison (Visakhapatnam, Delhi, Mumbai, Hyderabad, Bengaluru scenarios)
+- AQI fallback and coverage warnings on routes with limited monitoring data
 
 ## Development Status
 

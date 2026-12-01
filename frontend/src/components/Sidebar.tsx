@@ -1,5 +1,3 @@
-
-
 import { Link } from "react-router-dom";
 
 interface SidebarLink {
@@ -9,17 +7,22 @@ interface SidebarLink {
 }
 
 const links: SidebarLink[] = [
-  { href: "#stations", icon: "📡", label: "Monitor Stations" },
-  { href: "#categories", icon: "🎨", label: "AQI Categories" },
-  { href: "#predictions", icon: "🔮", label: "Predictions" },
-  { href: "#location", icon: "📍", label: "My Location" },
+  { href: "#stations",      icon: "📊", label: "Air Quality" },
+  { href: "#categories",    icon: "🎨", label: "Categories" },
+  { href: "#weather",       icon: "🌤️", label: "Weather" },
+  { href: "#pollutants",    icon: "🧪", label: "Pollution Levels" },
+  { href: "#traffic",       icon: "🚦", label: "Traffic" },
+  { href: "#location",      icon: "📍", label: "My Location" },
+  { href: "#interpolation", icon: "🗺️", label: "Air Quality Map" },
+  { href: "#route",         icon: "🛣️", label: "Route Planner" },
+  { href: "#predictions",   icon: "🔮", label: "Forecast" },
 ];
 
 export default function Sidebar() {
   return (
     <nav className="sidebar">
       <Link to="/" className="nav-link">
-        📊 Dashboard
+        🌿 Dashboard
       </Link>
 
       {links.map((link) => (

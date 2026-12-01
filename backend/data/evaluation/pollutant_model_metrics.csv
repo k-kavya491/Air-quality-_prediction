@@ -1,0 +1,13 @@
+model,horizon_hours,mae,rmse,test_samples
+Persistence,1,1.877,3.424,71
+Persistence,3,4.55,6.957,71
+Persistence,6,8.57,12.945,71
+Persistence,24,34.012,53.046,71
+Enhanced LSTM,1,55.149,78.628,71
+Enhanced LSTM,3,52.139,77.395,71
+Enhanced LSTM,6,51.749,79.731,71
+Enhanced LSTM,24,61.374,79.858,71
+Enhanced GRU,1,29.963,40.395,71
+Enhanced GRU,3,36.87,50.73,71
+Enhanced GRU,6,31.104,44.949,71
+Enhanced GRU,24,45.411,66.373,71

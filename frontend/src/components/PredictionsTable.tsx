@@ -1,14 +1,181 @@
+import { useEffect, useState } from "react";
+import { getCityForecast } from "../services/api";
+import type { ForecastResponse, ForecastHorizon } from "../services/api";
 
-export default function PredictionsTable() {
+interface PredictionsTableProps {
+  city?: string;
+}
+
+function outdoorIcon(activity: string): string {
+  if (activity === "unrestricted") return "✅";
+  if (activity === "moderate")     return "🟡";
+  if (activity === "limit")        return "🟠";
+  return "🔴";
+}
+
+function outdoorLabel(activity: string): string {
+  if (activity === "unrestricted") return "Safe for outdoor activity";
+  if (activity === "moderate")     return "Moderate outdoor activity OK";
+  if (activity === "limit")        return "Limit outdoor activity";
+  return "Avoid outdoor activity";
+}
+
+export default function PredictionsTable({ city = "visakhapatnam" }: PredictionsTableProps) {
+  const [data, setData] = useState<ForecastResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    setData(null);
+
+    getCityForecast(city)
+      .then((res) => { if (!cancelled) setData(res.data); })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : "Unable to load forecast";
+          setError(msg);
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [city]);
+
+  if (loading) return <p className="status-line">Loading forecast for {city}…</p>;
+  if (error)   return <p className="status-line">Forecast unavailable right now.</p>;
+  if (!data)   return <p className="status-line">No forecast available.</p>;
+
+  const observationDate = new Date(data.last_observation).toLocaleString();
+
   return (
-    <div className="table-wrap">
-      <p className="status-line">
-        AQI forecasts are not available yet.
+    <div>
+      <p className="subtitle">
+        Predicted air quality for the next 24 hours · Last reading: <strong>{observationDate}</strong>
       </p>
 
-      <p className="status-line">
-        More historical AQI readings are needed to train
-        and evaluate a reliable forecasting model.
+      {data.using_older_window && (
+        <div style={{
+          padding: "10px 14px", marginBottom: 12,
+          border: "1px solid #f59e0b", borderRadius: 8,
+          backgroundColor: "rgba(245,158,11,0.08)",
+        }}>
+          <strong>⚠️ Using earlier data</strong>
+          <p style={{ margin: "6px 0 0", fontSize: "0.86rem", color: "#4a7ab5" }}>
+            The most recent readings did not meet quality standards. This forecast is based on an earlier valid period.
+          </p>
+        </div>
+      )}
+
+      {/* Forecast cards — one per horizon */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: 12, marginBottom: 20 }}>
+        {data.forecasts.map((f: ForecastHorizon) => {
+          const ha = f.health_advice;
+          const pi = f.prediction_interval;
+          const aqi = f.gru ?? f.lstm ?? f.persistence;
+          const color = ha?.color ?? aqiColor(aqi);
+          return (
+            <div key={f.horizon_hours} style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+              borderTop: `4px solid #1a56db`,
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "#4a7ab5", fontWeight: 600 }}>
+                In {f.horizon_hours === 1 ? "1 hour" : f.horizon_hours === 24 ? "24 hours" : `${f.horizon_hours} hours`}
+              </p>
+              <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color: "#1a56db" }}>
+                {aqi != null ? Math.round(aqi) : "—"}
+              </p>
+              {ha && (
+                <>
+                  <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color, fontWeight: 600 }}>
+                    {ha.category}
+                  </p>
+                  <p style={{ margin: "6px 0 0", fontSize: "0.76rem", color: "#4a7ab5" }}>
+                    {outdoorIcon(ha.outdoor_activity)} {outdoorLabel(ha.outdoor_activity)}
+                  </p>
+                </>
+              )}
+              {pi && (
+                <p style={{ margin: "4px 0 0", fontSize: "0.74rem", color: "#4a7ab5" }}>
+                  Range: {Math.round(pi.lower_90)} – {Math.round(pi.upper_90)}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Health guidance panel — worst upcoming hour */}
+      {(() => {
+        const worst = [...data.forecasts].sort((a, b) => (b.gru ?? 0) - (a.gru ?? 0))[0];
+        const ha = worst?.health_advice;
+        if (!ha) return null;
+        return (
+          <div style={{
+            padding: "14px 16px", borderRadius: 8, marginBottom: 16,
+            backgroundColor: "#eff6ff",
+            border: `1px solid #bfdbfe`,
+          }}>
+            <strong style={{ color: "#1e3a5f" }}>⚕️ Health Advice for the Next 24 Hours</strong>
+            <p style={{ margin: "8px 0 4px", fontSize: "0.88rem" }}>{ha.health_message}</p>
+            <p style={{ margin: "0 0 8px", fontSize: "0.84rem", color: "#4a7ab5" }}>
+              For children, elderly and those with breathing conditions: {ha.sensitive_message}
+            </p>
+            <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.84rem", color: "#4a7ab5", lineHeight: 1.7 }}>
+              {ha.recommended_actions.map((a: string, i: number) => <li key={i}>{a}</li>)}
+            </ul>
+          </div>
+        );
+      })()}
+
+      {/* Summary table */}
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Predicted AQI</th>
+            <th>Air Quality</th>
+            <th>Likely Range</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.forecasts.map((f: ForecastHorizon) => {
+            const ha = f.health_advice;
+            const pi = f.prediction_interval;
+            const aqi = f.gru ?? f.lstm ?? f.persistence;
+            return (
+              <tr key={f.horizon_hours}>
+                <td><strong>
+                  {f.horizon_hours === 1 ? "In 1 hour" :
+                   f.horizon_hours === 24 ? "Tomorrow" :
+                   `In ${f.horizon_hours} hours`}
+                </strong></td>
+                <td style={{ fontWeight: 600, color: "#1a56db" }}>
+                  {aqi != null ? Math.round(aqi) : "—"}
+                </td>
+                <td>
+                  {ha ? (
+                    <span style={{ color: "#1e3a5f", fontWeight: 600, fontSize: "0.88rem" }}>
+                      {ha.category}
+                    </span>
+                  ) : "—"}
+                </td>
+                <td style={{ fontSize: "0.84rem", color: "#4a7ab5" }}>
+                  {pi ? `${Math.round(pi.lower_90)} – ${Math.round(pi.upper_90)}` : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <p className="status-line" style={{ marginTop: 10 }}>
+        ⚠️ These are estimates only — do not make health decisions based on forecasts alone.
       </p>
     </div>
   );

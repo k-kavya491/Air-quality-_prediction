@@ -1,0 +1,8 @@
+city,rows,invalid_timestamps,duplicate_timestamps,eligible_aqi,missing_pm25,missing_pm10,missing_co
+visakhapatnam,719,0,0,336,261,272,312
+hyderabad,720,0,0,493,158,157,177
+delhi,720,0,0,441,160,169,160
+mumbai,719,0,0,513,139,139,535
+chennai,729,0,0,404,243,233,143
+bengaluru,730,0,0,553,143,218,201
+kolkata,719,0,0,538,129,129,128

@@ -12,6 +12,17 @@ import { getCities, getOverview, getCurrentEnvironmentalData } from "../services
 import type { City, EnvironmentalData } from "../services/api";
 import { colorFor } from "../utils/aqi";
 
+// Returns the right AQI colour for a numeric AQI value
+function aqiColor(aqi: number | null | undefined): string {
+  if (aqi == null) return "#1a56db";
+  if (aqi <= 50)  return "#22c55e";
+  if (aqi <= 100) return "#eab308";
+  if (aqi <= 150) return "#f97316";
+  if (aqi <= 200) return "#ef4444";
+  if (aqi <= 300) return "#a855f7";
+  return "#7f1d1d";
+}
+
 // ── Types ──────────────────────────────────────────────────────────────────
 
 interface Station {
@@ -191,21 +202,21 @@ export default function Dashboard() {
           sub={stats
             ? `${stats.alerts_now} station${stats.alerts_now !== 1 ? "s" : ""} with unhealthy air · ${stats.severe_now} very unhealthy`
             : "Loading…"}
-          accent="#1a56db"
+          accent={stats && stats.alerts_now > 0 ? "#ef4444" : "#1a56db"}
         />
         <StatCard
           icon="🌫️"
           title="Average Air Quality"
           value={stats ? stats.avg_aqi : "—"}
           sub={stats ? stats.avg_category : "Loading…"}
-          accent="#1a56db"
+          accent={stats ? colorFor(stats.avg_category) : "#1a56db"}
         />
         <StatCard
           icon="🔮"
           title="Next Hour Forecast"
-          value={stats ? `AQI ${stats.avg_aqi}` : "—"}
+          value={stats ? `${stats.avg_aqi}` : "—"}
           sub="Based on current readings"
-          accent="#1a56db"
+          accent={stats ? colorFor(stats.avg_category) : "#1a56db"}
         />
       </div>
 
@@ -216,7 +227,7 @@ export default function Dashboard() {
             ? <BarChart data={chartData} />
             : <p className="placeholder">No station readings available right now.</p>}
         </SectionCard>
-        <SectionCard id="categories" title="Air Quality Breakdown" icon="🎨" accent="#1a56db">
+        <SectionCard id="categories" title="Air Quality Breakdown" icon="" accent="#1a56db">
           {data
             ? <CategoryBreakdown breakdown={data.category_breakdown} />
             : <p className="placeholder">No data yet.</p>}
@@ -236,16 +247,33 @@ export default function Dashboard() {
           <div className="stats">
             <StatCard icon="🌡️" title="Temperature"
               value={weather.temperature_c != null ? `${weather.temperature_c} °C` : "N/A"}
-              sub={weather.condition || "Current temperature"} accent="#1a56db" />
+              sub={weather.condition || "Current temperature"}
+              accent={weather.temperature_c != null
+                ? weather.temperature_c >= 40 ? "#ef4444"
+                : weather.temperature_c >= 35 ? "#f97316"
+                : weather.temperature_c >= 25 ? "#eab308"
+                : "#22c55e"
+                : "#1a56db"} />
             <StatCard icon="💧" title="Humidity"
               value={weather.humidity_percent != null ? `${weather.humidity_percent}%` : "N/A"}
-              sub="Relative humidity" accent="#1a56db" />
+              sub="Relative humidity"
+              accent={weather.humidity_percent != null
+                ? weather.humidity_percent >= 85 ? "#ef4444"
+                : weather.humidity_percent >= 70 ? "#eab308"
+                : "#22c55e"
+                : "#1a56db"} />
             <StatCard icon="💨" title="Wind Speed"
               value={weather.wind_speed_mps != null ? `${weather.wind_speed_mps} m/s` : "N/A"}
               sub="Current wind speed" accent="#1a56db" />
             <StatCard icon="🌡️" title="Feels Like"
               value={weather.feels_like_c != null ? `${weather.feels_like_c} °C` : "N/A"}
-              sub="Feels-like temperature" accent="#1a56db" />
+              sub="Feels-like temperature"
+              accent={weather.feels_like_c != null
+                ? weather.feels_like_c >= 40 ? "#ef4444"
+                : weather.feels_like_c >= 35 ? "#f97316"
+                : weather.feels_like_c >= 25 ? "#eab308"
+                : "#22c55e"
+                : "#1a56db"} />
             <StatCard icon="🌧️" title="Rainfall"
               value={weather.rainfall_mm != null ? `${weather.rainfall_mm} mm` : "N/A"}
               sub={weather.rainfall_period ? `Period: ${weather.rainfall_period}` : "Rainfall"}
@@ -265,24 +293,37 @@ export default function Dashboard() {
         {!envLoading && !envError && (
           <div className="stats">
             {[
-              { key: "pm25", title: "PM2.5" },
-              { key: "pm10", title: "PM10"  },
-              { key: "no2",  title: "NO₂"   },
-              { key: "o3",   title: "O₃"    },
-              { key: "co",   title: "CO"    },
+              { key: "pm25", title: "PM2.5",
+                thresholds: [12, 35, 55, 150, 250] },
+              { key: "pm10", title: "PM10",
+                thresholds: [54, 154, 254, 354, 424] },
+              { key: "no2",  title: "NO₂",
+                thresholds: [53, 100, 360, 649, 1249] },
+              { key: "o3",   title: "O₃",
+                thresholds: [54, 70, 85, 105, 200] },
+              { key: "co",   title: "CO",
+                thresholds: [4, 9, 12, 15, 30] },
             ].map((item) => {
               const p = envData?.air_quality?.pollutants?.find(
                 (m) => m.parameter.toLowerCase() === item.key
               );
               const unit = p?.unit?.replace(/Âµ/g, "µ").replace(/Â³/g, "³");
+              const v = p?.value ?? null;
+              const accent = v == null ? "#1a56db"
+                : v <= item.thresholds[0] ? "#22c55e"
+                : v <= item.thresholds[1] ? "#eab308"
+                : v <= item.thresholds[2] ? "#f97316"
+                : v <= item.thresholds[3] ? "#ef4444"
+                : v <= item.thresholds[4] ? "#a855f7"
+                : "#7f1d1d";
               return (
                 <StatCard
                   key={item.key}
                   icon="🧪"
                   title={item.title}
-                  value={p?.value != null ? `${p.value} ${unit ?? ""}`.trim() : "N/A"}
+                  value={v != null ? `${v} ${unit ?? ""}`.trim() : "N/A"}
                   sub={p?.source ? "Measured nearby" : "Not available"}
-                  accent="#1a56db"
+                  accent={accent}
                 />
               );
             })}
@@ -299,17 +340,23 @@ export default function Dashboard() {
           <div className="stats">
             <StatCard icon="🚗" title="Current Speed"
               value={traffic.current_speed_kmh != null ? `${traffic.current_speed_kmh} km/h` : "—"}
-              sub="Current road speed" accent="#1a56db" />
+              sub="Current road speed"
+              accent={traffic.current_speed_kmh != null && traffic.free_flow_speed_kmh != null
+                ? traffic.current_speed_kmh >= traffic.free_flow_speed_kmh * 0.8 ? "#22c55e"
+                : traffic.current_speed_kmh >= traffic.free_flow_speed_kmh * 0.5 ? "#eab308"
+                : "#ef4444"
+                : "#1a56db"} />
             <StatCard icon="🛣️" title="Free Flow Speed"
               value={traffic.free_flow_speed_kmh != null ? `${traffic.free_flow_speed_kmh} km/h` : "—"}
-              sub="Speed without congestion" accent="#1a56db" />
+              sub="Speed without congestion" accent="#22c55e" />
             <StatCard icon="⏱️" title="Travel Time"
               value={traffic.current_travel_time_seconds != null
                 ? `${Math.round(traffic.current_travel_time_seconds / 60)} min` : "—"}
               sub="Current estimated travel time" accent="#1a56db" />
             <StatCard icon="🚧" title="Road Status"
               value={traffic.road_closed === true ? "Closed" : traffic.road_closed === false ? "Open" : "Unknown"}
-              sub="Reported road condition" accent="#1a56db" />
+              sub="Reported road condition"
+              accent={traffic.road_closed === true ? "#ef4444" : "#22c55e"} />
           </div>
         )}
         {!envLoading && !traffic && !envError && (
@@ -326,21 +373,15 @@ export default function Dashboard() {
         <LocationPanel />
       </SectionCard>
 
-      <div style={{ height: 18 }} />
-
       {/* ── Air Quality Map ── */}
       <SectionCard id="interpolation" title="Air Quality Near You" icon="🗺️" accent="#1a56db">
         <InterpolationPanel latitude={lat} longitude={lon} cityKey={city} />
       </SectionCard>
 
-      <div style={{ height: 18 }} />
-
       {/* ── Route Planner ── */}
       <SectionCard id="route" title="Route Pollution Planner" icon="🛣️" accent="#1a56db">
         <RoutePanel />
       </SectionCard>
-
-      <div style={{ height: 18 }} />
 
       {/* ── Forecast ── */}
       <SectionCard id="predictions" title="Air Quality Forecast" icon="🔮" accent="#1a56db">

@@ -6,12 +6,12 @@ export interface AQICategory {
 }
 
 export const CATEGORIES: AQICategory[] = [
-  { name: "Good", color: "#22c55e", range: "0–50" },
-  { name: "Moderate", color: "#eab308", range: "51–100" },
-  { name: "Unhealthy for Sensitive Groups", color: "#f97316", range: "101–150" },
-  { name: "Unhealthy", color: "#ef4444", range: "151–200" },
-  { name: "Very Unhealthy", color: "#a855f7", range: "201–300" },
-  { name: "Hazardous", color: "#be123c", range: "301+" },
+  { name: "Good",                              color: "#22c55e", range: "0–50" },
+  { name: "Moderate",                          color: "#eab308", range: "51–100" },
+  { name: "Unhealthy for Sensitive Groups",    color: "#f97316", range: "101–150" },
+  { name: "Unhealthy",                         color: "#ef4444", range: "151–200" },
+  { name: "Very Unhealthy",                    color: "#a855f7", range: "201–300" },
+  { name: "Hazardous",                         color: "#7f1d1d", range: "301+" },
 ];
 
 export function colorFor(categoryName: string): string {

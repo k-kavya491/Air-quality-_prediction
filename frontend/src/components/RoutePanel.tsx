@@ -9,10 +9,10 @@ import StatCard from "./StatCard";
 
 function aqiColor(aqi: number | null | undefined): string {
   if (aqi == null) return "#4a7ab5";
-  if (aqi <= 50)  return "#1a56db";
+  if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
-  if (aqi <= 150) return "#1a56db";
-  if (aqi <= 200) return "#1a56db";
+  if (aqi <= 150) return "#f97316";
+  if (aqi <= 200) return "#ef4444";
   if (aqi <= 300) return "#a855f7";
   return "#7f1d1d";
 }
@@ -39,7 +39,12 @@ interface RouteMapProps {
   toLabel: string;
 }
 
-const ROUTE_COLORS = ["#1a56db", "#1748c4", "#3b82f6"];
+const ROUTE_COLORS = ["#22c55e", "#eab308", "#ef4444"];
+
+// Rank colour: 0=green(best), 1=yellow, 2=red(worst)
+function rankColor(index: number): string {
+  return ROUTE_COLORS[index] ?? "#1a56db";
+}
 
 function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }: RouteMapProps) {
   const centerLat = (fromLat + toLat) / 2;
@@ -108,13 +113,25 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
         </MapContainer>
       </div>
 
-      {/* AQI colour legend */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: "0.76rem", color: "#4a7ab5" }}>
+      {/* Legend */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8, fontSize: "0.76rem", color: "#4a7ab5" }}>
+        <strong style={{ color: "#1e3a5f", alignSelf: "center" }}>Routes:</strong>
         {[
-          { label: "Good",         color: "#22c55e" },
-          { label: "Moderate",     color: "#eab308" },
-          { label: "Sensitive",    color: "#f97316" },
-          { label: "Unhealthy",    color: "#ef4444" },
+          { label: "Best (lowest pollution)",  color: "#22c55e" },
+          { label: "2nd",                      color: "#eab308" },
+          { label: "3rd (most polluted)",      color: "#ef4444" },
+        ].map((e) => (
+          <span key={e.label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <span style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: e.color, display: "inline-block" }} />
+            {e.label}
+          </span>
+        ))}
+        <span style={{ marginLeft: 8, alignSelf: "center" }}><strong style={{ color: "#1e3a5f" }}>Dots:</strong></span>
+        {[
+          { label: "Good",        color: "#22c55e" },
+          { label: "Moderate",    color: "#eab308" },
+          { label: "Sensitive",   color: "#f97316" },
+          { label: "Unhealthy",   color: "#ef4444" },
           { label: "Very Unhealthy", color: "#a855f7" },
           { label: "Hazardous",   color: "#7f1d1d" },
         ].map((e) => (
@@ -126,12 +143,11 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
       </div>
 
       <p className="placeholder" style={{ marginTop: 6, fontSize: "0.78rem" }}>
-        🔵 Origin · 🔵 Destination · Coloured dots = air quality at each point along the route
+        🔵 Origin · 🔵 Destination
       </p>
     </div>
   );
 }
-
 // ── Place input with suggestions ───────────────────────────────────────────
 
 const PLACE_SUGGESTIONS: string[] = [
@@ -376,7 +392,7 @@ export default function RoutePanel() {
 
         {loading && (
           <p className="status-line" style={{ marginTop: 10 }}>
-            Finding routes and checking air quality along each one — this takes about 15–30 seconds…
+            Finding routes and checking air quality along each one — usually takes 10–20 seconds…
           </p>
         )}
       </form>
@@ -420,14 +436,14 @@ export default function RoutePanel() {
 
           {/* Per-route stat cards */}
           <div className="stats">
-            {result.comparison.map((r: RouteSummary) => (
+            {result.comparison.map((r: RouteSummary, idx: number) => (
               <StatCard
                 key={r.label}
-                icon={r.is_recommended ? "✅" : "🛣️"}
-                title={r.label + (r.is_recommended ? " ⭐ Best" : "")}
+                icon={idx === 0 ? "✅" : idx === 1 ? "🟡" : "🔴"}
+                title={r.label + (idx === 0 ? " — Best Route" : idx === 1 ? " — 2nd" : " — 3rd")}
                 value={r.avg_aqi != null ? `AQI ${r.avg_aqi.toFixed(0)}` : "—"}
                 sub={`${r.distance_km} km · ${r.duration_min} min · Pollution score: ${r.total_exposure.toFixed(1)}`}
-                accent="#1a56db"
+                accent={rankColor(idx)}
               />
             ))}
           </div>
@@ -446,13 +462,18 @@ export default function RoutePanel() {
                 </tr>
               </thead>
               <tbody>
-                {result.comparison.map((r: RouteSummary) => (
-                  <tr key={r.label} style={r.is_recommended ? { background: "rgba(34,197,94,0.06)" } : {}}>
-                    <td><strong>{r.label}</strong></td>
+                {result.comparison.map((r: RouteSummary, idx: number) => {
+                  const rc = rankColor(idx);
+                  const label = idx === 0 ? "✅ Best" : idx === 1 ? "🟡 2nd" : "🔴 3rd";
+                  return (
+                  <tr key={r.label} style={{ background: `${rc}18` }}>
+                    <td>
+                      <strong style={{ color: rc }}>{r.label}</strong>
+                    </td>
                     <td>{r.distance_km} km</td>
                     <td>{r.duration_min} min</td>
                     <td>
-                      <span style={{ color: "#1a56db", fontWeight: 600 }}>
+                      <span style={{ color: aqiColor(r.avg_aqi), fontWeight: 700 }}>
                         {r.avg_aqi?.toFixed(0) ?? "—"}
                       </span>
                       <br />
@@ -461,9 +482,10 @@ export default function RoutePanel() {
                       </span>
                     </td>
                     <td>{r.total_exposure.toFixed(1)}</td>
-                    <td>{r.is_recommended ? "✅ Best" : "—"}</td>
+                    <td style={{ color: rc, fontWeight: 700 }}>{label}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
 

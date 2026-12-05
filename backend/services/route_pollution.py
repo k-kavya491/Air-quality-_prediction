@@ -5,6 +5,8 @@ For each route returned by the routing client:
   1. Divide the waypoints into N equally-spaced segments.
   2. At each segment midpoint, fetch nearby AQI stations and estimate
      AQI using IDW (from the existing interpolation service).
+     Results are cached by 0.1° grid cell to avoid duplicate API calls
+     for nearby points across multiple routes.
   3. Assign time-in-segment proportional to total route duration.
   4. Compute exposure = Σ(AQI_i × time_i_hours) for each segment.
   5. Return per-route summaries and a ranked comparison.
@@ -16,7 +18,7 @@ from __future__ import annotations
 
 import logging
 import math
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COMPLETED
 from typing import Optional
 
 from ingestion.errors import ExternalAPIError
@@ -26,13 +28,19 @@ from services.interpolation import build_station_readings, idw_estimate
 logger = logging.getLogger(__name__)
 
 # How many sample points to evaluate per route
-SEGMENTS_PER_ROUTE = 10
+SEGMENTS_PER_ROUTE = 5
 
 # AQI to use when a point has no coverage (conservative assumption)
 FALLBACK_AQI = 100.0
 
 # Maximum number of routes to process
 MAX_ROUTES = 3
+
+# Grid resolution for AQI cache (degrees) — ~11 km cell
+_CACHE_GRID = 0.1
+
+# In-memory AQI cache: grid_key → (aqi, is_covered, source)
+_aqi_cache: dict[str, tuple[Optional[float], bool, str]] = {}
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -91,21 +99,32 @@ def _sample_waypoints(
     return samples
 
 
+def _grid_key(lat: float, lon: float) -> str:
+    """Round to 0.1° grid cell for caching."""
+    return f"{round(lat / _CACHE_GRID) * _CACHE_GRID:.2f},{round(lon / _CACHE_GRID) * _CACHE_GRID:.2f}"
+
+
 def _aqi_at_point(lat: float, lon: float) -> tuple[Optional[float], bool, str]:
     """
     Estimate AQI at (lat, lon) using live station data + IDW.
+    Results are cached per 0.1° grid cell (~11 km) to avoid duplicate calls.
     Returns (aqi_value, is_covered, source_note).
     """
+    key = _grid_key(lat, lon)
+    if key in _aqi_cache:
+        return _aqi_cache[key]
+
     try:
         result = aq_service.get_current_air_quality(lat, lon)
     except Exception as exc:
         logger.debug("AQI fetch failed at (%.4f, %.4f): %s", lat, lon, exc)
-        return None, False, "fetch_failed"
+        cached = (None, False, "fetch_failed")
+        _aqi_cache[key] = cached
+        return cached
 
     stations = result.get("stations", [])
     aqi_info = result.get("aqi")
 
-    # Attach top-level AQI to stations so IDW can use it
     for st in stations:
         if "aqi_value" not in st and aqi_info:
             st["aqi_value"] = aqi_info.get("value")
@@ -113,7 +132,9 @@ def _aqi_at_point(lat: float, lon: float) -> tuple[Optional[float], bool, str]:
     readings = build_station_readings(stations, lat, lon, value_key="aqi")
     idw = idw_estimate(readings)
 
-    return idw.estimated_value, idw.is_covered, "idw"
+    cached = (idw.estimated_value, idw.is_covered, "idw")
+    _aqi_cache[key] = cached
+    return cached
 
 
 # ── Segment analysis ────────────────────────────────────────────────────────
@@ -140,20 +161,24 @@ def analyse_route(route: dict) -> dict:
     aqi_values = []
     uncovered = 0
 
-    # Fetch AQI for all segments concurrently
-    with ThreadPoolExecutor(max_workers=len(samples)) as pool:
+    # Fetch AQI for all segments concurrently, with a 25s per-call timeout
+    with ThreadPoolExecutor(max_workers=min(len(samples), 10)) as pool:
         future_to_idx = {
             pool.submit(_aqi_at_point, pt["lat"], pt["lon"]): i
             for i, pt in enumerate(samples)
         }
         results_by_idx: dict[int, tuple[Optional[float], bool, str]] = {}
-        for future in as_completed(future_to_idx):
+        for future in as_completed(future_to_idx, timeout=30):
             idx = future_to_idx[future]
             try:
-                results_by_idx[idx] = future.result()
+                results_by_idx[idx] = future.result(timeout=25)
             except Exception as exc:
                 logger.debug("Segment %d AQI fetch raised: %s", idx, exc)
                 results_by_idx[idx] = (None, False, "fetch_failed")
+        # Fill any that timed out with fallback
+        for i in range(len(samples)):
+            if i not in results_by_idx:
+                results_by_idx[i] = (None, False, "timeout")
 
     for i, pt in enumerate(samples):
         aqi, is_covered, source = results_by_idx[i]

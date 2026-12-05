@@ -33,8 +33,14 @@ function aqiLabel(aqi: number | null | undefined): string {
   return "Hazardous";
 }
 
-function aqiAccent(_aqi: number | null | undefined): string {
-  return "#1a56db";
+function aqiAccent(aqi: number | null | undefined): string {
+  if (aqi == null) return "#4a7ab5";
+  if (aqi <= 50)  return "#22c55e";
+  if (aqi <= 100) return "#eab308";
+  if (aqi <= 150) return "#f97316";
+  if (aqi <= 200) return "#ef4444";
+  if (aqi <= 300) return "#a855f7";
+  return "#7f1d1d";
 }
 
 const METHOD_LABELS: Record<Method, string> = {

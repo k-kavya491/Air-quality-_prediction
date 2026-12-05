@@ -2,6 +2,16 @@ import { useEffect, useState } from "react";
 import { getCityForecast } from "../services/api";
 import type { ForecastResponse, ForecastHorizon } from "../services/api";
 
+function aqiColor(aqi: number | null | undefined): string {
+  if (aqi == null) return "#4a7ab5";
+  if (aqi <= 50)  return "#22c55e";
+  if (aqi <= 100) return "#eab308";
+  if (aqi <= 150) return "#f97316";
+  if (aqi <= 200) return "#ef4444";
+  if (aqi <= 300) return "#a855f7";
+  return "#7f1d1d";
+}
+
 interface PredictionsTableProps {
   city?: string;
 }
@@ -80,14 +90,14 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
             <div key={f.horizon_hours} style={{
               background: "var(--card)",
               border: "1px solid var(--border)",
-              borderTop: `4px solid #1a56db`,
+              borderTop: `4px solid ${color}`,
               borderRadius: 10,
               padding: 16,
             }}>
               <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "#4a7ab5", fontWeight: 600 }}>
                 In {f.horizon_hours === 1 ? "1 hour" : f.horizon_hours === 24 ? "24 hours" : `${f.horizon_hours} hours`}
               </p>
-              <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color: "#1a56db" }}>
+              <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color }}>
                 {aqi != null ? Math.round(aqi) : "—"}
               </p>
               {ha && (
@@ -155,12 +165,12 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
                    f.horizon_hours === 24 ? "Tomorrow" :
                    `In ${f.horizon_hours} hours`}
                 </strong></td>
-                <td style={{ fontWeight: 600, color: "#1a56db" }}>
-                  {aqi != null ? Math.round(aqi) : "—"}
+                <td style={{ fontWeight: 700, color: ha?.color ?? aqiColor(f.gru ?? f.lstm ?? f.persistence) }}>
+                  {f.gru != null ? Math.round(f.gru) : f.lstm != null ? Math.round(f.lstm) : f.persistence != null ? Math.round(f.persistence) : "—"}
                 </td>
                 <td>
                   {ha ? (
-                    <span style={{ color: "#1e3a5f", fontWeight: 600, fontSize: "0.88rem" }}>
+                    <span style={{ color: ha.color, fontWeight: 600, fontSize: "0.88rem" }}>
                       {ha.category}
                     </span>
                   ) : "—"}

@@ -162,7 +162,7 @@ export interface ForecastResponse {
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
-  timeout: 90000,
+  timeout: 120000,
 });
 
 // Existing API functions

@@ -106,7 +106,7 @@ export default function useGeolocation() {
         else if (err.code === 3) fail("timeout");
         else fail("unavailable");
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
     );
   }, []);
 

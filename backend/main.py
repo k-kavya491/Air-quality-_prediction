@@ -1,9 +1,12 @@
 
+import os
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")   # suppress TF C++ logs
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")  # suppress oneDNN warnings
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 import db.models  # noqa: F401 (registers database tables)
 
 # Existing API routers

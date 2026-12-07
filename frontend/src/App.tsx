@@ -1,10 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-  Routes,
-  Route,
-  Navigate,
-  useLocation,
-} from "react-router-dom";
+import { useEffect, useState, useCallback } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { getHealth } from "./services/api";
 import Header from "./components/Header";
@@ -15,77 +10,112 @@ import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
-function App() {
-  const [status, setStatus] = useState<string>("checking...");
+// ── Backend readiness screen ───────────────────────────────────────────────
 
-  // Re-render App whenever the route changes.
-  useLocation();
+function BackendLoading({ attempt }: { attempt: number }) {
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#eff6ff",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 16,
+      fontFamily: "'Segoe UI', Arial, sans-serif",
+      color: "#1e3a5f",
+    }}>
+      <div style={{ fontSize: 48 }}>🌿</div>
+      <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>AirSense</h2>
+      <p style={{ margin: 0, color: "#4a7ab5", fontSize: 15 }}>
+        {attempt < 3
+          ? "Connecting to server…"
+          : "Server is starting up, please wait…"}
+      </p>
+      {/* Animated dots */}
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{
+            width: 10, height: 10, borderRadius: "50%",
+            background: "#1a56db",
+            animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+            opacity: 0.3,
+          }} />
+        ))}
+      </div>
+      {attempt >= 6 && (
+        <p style={{ margin: "12px 0 0", color: "#ef4444", fontSize: 13 }}>
+          Taking longer than usual — make sure the backend is running on port 8000.
+        </p>
+      )}
+      <style>{`
+        @keyframes pulse {
+          0%, 100% { opacity: 0.2; transform: scale(0.8); }
+          50% { opacity: 1; transform: scale(1.1); }
+        }
+      `}</style>
+    </div>
+  );
+}
 
-  useEffect(() => {
+// ── Layout wrapper ─────────────────────────────────────────────────────────
+
+function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="app">
+      <Header status="" />
+      <Sidebar />
+      <main className="main">{children}</main>
+    </div>
+  );
+}
+
+// ── Root App ───────────────────────────────────────────────────────────────
+
+export default function App() {
+  const [backendReady, setBackendReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useLocation(); // re-render on route change
+
+  const checkBackend = useCallback(() => {
     getHealth()
-      .then((res) => setStatus(`connected (${res.data.status})`))
-      .catch(() => setStatus("not reachable"));
+      .then(() => setBackendReady(true))
+      .catch(() => {
+        setAttempt((a) => a + 1);
+        // Retry every 3 seconds until backend answers
+        setTimeout(checkBackend, 3000);
+      });
   }, []);
 
-  // Read the logged-in user's ID.
+  useEffect(() => {
+    checkBackend();
+  }, [checkBackend]);
+
+  if (!backendReady) {
+    return <BackendLoading attempt={attempt} />;
+  }
+
   const userId = sessionStorage.getItem("airsenseUserId");
 
   return (
     <Routes>
-      {/* Login page */}
-      <Route
-        path="/login"
-        element={<Login />}
-      />
+      <Route path="/login"    element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
-      {/* Registration page */}
-      <Route
-        path="/register"
-        element={<Register />}
-      />
+      <Route path="/" element={
+        userId
+          ? <AppLayout><Dashboard /></AppLayout>
+          : <Navigate to="/login" replace />
+      } />
 
-      {/* Dashboard page */}
-      <Route
-        path="/"
-        element={
-          userId ? (
-            <div className="app">
-              <Header status={status} />
-              <Sidebar />
+      <Route path="/profile" element={
+        userId
+          ? <AppLayout><Profile /></AppLayout>
+          : <Navigate to="/login" replace />
+      } />
 
-              <main className="main">
-                <Dashboard />
-              </main>
-            </div>
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-
-      {/* User Profile page */}
-      <Route
-        path="/profile"
-        element={
-          userId ? (
-            <div className="app">
-              <Header status={status} />
-              <Sidebar />
-
-              <main className="main">
-                <Profile />
-              </main>
-            </div>
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
-
-      {/* Invalid routes */}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
-
-export default App;

@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import Milestone3 from "./pages/Milestone3";
 
 // ── Backend readiness screen ───────────────────────────────────────────────
 
@@ -112,6 +113,12 @@ export default function App() {
       <Route path="/profile" element={
         userId
           ? <AppLayout><Profile /></AppLayout>
+          : <Navigate to="/login" replace />
+      } />
+
+      <Route path="/milestone3" element={
+        userId
+          ? <AppLayout><Milestone3 /></AppLayout>
           : <Navigate to="/login" replace />
       } />
 

@@ -29,6 +29,12 @@ from api.route import router as route_router
 # Admin retraining and registry router
 from api.admin import router as admin_router
 
+# AQI alerts router
+from api.alerts import router as alerts_router
+
+# AQI trends router
+from api.trends import router as trends_router
+
 # Database and application configuration
 from core.config import settings
 from db.postgres import Base, engine
@@ -78,6 +84,12 @@ app.include_router(route_router, prefix="/api")
 
 # Admin retraining and registry endpoints
 app.include_router(admin_router, prefix="/api")
+
+# AQI alerts endpoints
+app.include_router(alerts_router, prefix="/api")
+
+# AQI trends endpoints
+app.include_router(trends_router, prefix="/api")
 
 
 # Root endpoint

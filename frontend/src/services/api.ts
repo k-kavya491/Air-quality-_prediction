@@ -400,4 +400,55 @@ export const geocodePlace = (place: string) =>
 export const estimateRoutePollution = (payload: RouteRequest) =>
   api.post<RouteResponse>("/route/pollution-estimate", payload);
 
+// ── Milestone 3: Alerts ───────────────────────────────────────────────────
+
+export interface AlertCheckRequest {
+  lat: number;
+  lon: number;
+  user_id?: number;
+}
+
+export interface AlertCheckResponse {
+  aqi: number;
+  category: string;
+  threshold: number;
+  alert_triggered: boolean;
+  alert_level: "none" | "warning" | "danger";
+  health_message: string;
+  sensitive_message: string;
+  recommended_actions: string[];
+  outdoor_activity: string;
+  color: string;
+  short_advice: string;
+}
+
+export interface FCMTokenRequest {
+  user_id: number;
+  token: string;
+}
+
+export const checkAqiAlert = (payload: AlertCheckRequest) =>
+  api.post<AlertCheckResponse>("/alerts/check", payload);
+
+export const saveFCMToken = (payload: FCMTokenRequest) =>
+  api.post("/alerts/fcm-token", payload);
+
+// ── Milestone 3: Trends ───────────────────────────────────────────────────
+
+export interface TrendPoint {
+  time: string;
+  timestamp: string;
+  aqi: number;
+}
+
+export interface TrendResponse {
+  city: string;
+  source: "live" | "historical" | string;
+  hours: number;
+  data: TrendPoint[];
+}
+
+export const getCityTrend = (city: string, hours: number = 24) =>
+  api.get<TrendResponse>("/trends/history", { params: { city, hours } });
+
 export default api;

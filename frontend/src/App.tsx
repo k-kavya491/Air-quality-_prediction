@@ -64,8 +64,8 @@ function BackendLoading({ attempt }: { attempt: number }) {
 function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
-      <Header status="" />
       <Sidebar />
+      <Header status="" />
       <main className="main">{children}</main>
     </div>
   );
@@ -116,7 +116,7 @@ export default function App() {
           : <Navigate to="/login" replace />
       } />
 
-      <Route path="/milestone3" element={
+      <Route path="/alerts-forecast" element={
         userId
           ? <AppLayout><Milestone3 /></AppLayout>
           : <Navigate to="/login" replace />

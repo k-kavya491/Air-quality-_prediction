@@ -6,7 +6,7 @@ interface HeaderProps {
   status: string;
 }
 
-export default function Header({ status }: HeaderProps) {
+export default function Header({ status: _ }: HeaderProps) {
   const navigate = useNavigate();
   const userId = sessionStorage.getItem("airsenseUserId");
   const [userName, setUserName] = useState<string | null>(null);
@@ -15,50 +15,55 @@ export default function Header({ status }: HeaderProps) {
     if (!userId) return;
     getUser(Number(userId))
       .then((res) => setUserName(res.data.name))
-      .catch(() => { /* silently ignore — user name is decorative */ });
+      .catch(() => {});
   }, [userId]);
+
+  const initials = userName
+    ? userName.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2)
+    : "?";
 
   const handleLogout = () => {
     sessionStorage.removeItem("airsenseUserId");
     navigate("/login", { replace: true });
   };
 
-  const initials = userName
-    ? userName.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
-
   return (
     <header className="header">
-      <div className="brand">🌿 AirSense</div>
+      {/* City selector / breadcrumb area */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 16, color: "var(--accent)" }}>📍</span>
+        <span style={{ fontWeight: 600, fontSize: 15, color: "var(--text)" }}>
+          Visakhapatnam
+        </span>
+        <span style={{ color: "var(--muted)", fontSize: 12 }}>▾</span>
+      </div>
 
+      {/* Right side */}
       <div className="header-right">
-        {userName && (
-          <span style={{ fontSize: "0.84rem", color: "rgba(255,255,255,0.85)" }}>
-            {userName}
-          </span>
-        )}
+        {/* Notification bell */}
+        <div style={{ position: "relative", cursor: "pointer" }}>
+          <span style={{ fontSize: 20 }}>🔔</span>
+        </div>
 
+        {/* User avatar linking to profile */}
         <Link to="/profile" style={{ textDecoration: "none" }}>
-          <div
-            className="avatar"
-            title={userName ?? "Profile"}
-            style={{ cursor: "pointer" }}
-          >
+          <div className="avatar" title={userName ?? "Profile"}>
             {initials}
           </div>
         </Link>
 
+        {/* Logout */}
         <button
-          type="button"
           onClick={handleLogout}
           style={{
             background: "transparent",
-            border: "1px solid rgba(255,255,255,0.3)",
-            color: "#fff",
+            border: "1px solid var(--border)",
+            color: "var(--muted)",
             borderRadius: 6,
             padding: "5px 12px",
             cursor: "pointer",
-            fontSize: "0.82rem",
+            fontSize: "12px",
+            fontWeight: 600,
           }}
         >
           Logout

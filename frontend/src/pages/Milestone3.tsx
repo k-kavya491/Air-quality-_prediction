@@ -119,9 +119,9 @@ export default function Milestone3() {
       {/* ── Page header ── */}
       <div className="toolbar">
         <div>
-          <h1 className="page-title">🌿 Smart Air Quality</h1>
+          <h1 className="page-title">🚨 Alerts & Forecast</h1>
           <p className="subtitle">
-            Real-time monitoring · Route planning · Alerts · Forecast
+            Live alerts · AQI trend · Route planner · 24-hour forecast
           </p>
         </div>
         <div className="toolbar-controls">

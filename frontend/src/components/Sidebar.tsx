@@ -1,64 +1,114 @@
 import { Link, useLocation } from "react-router-dom";
 
+interface NavItem {
+  to?: string;
+  href?: string;
+  icon: string;
+  label: string;
+}
+
 export default function Sidebar() {
   const location = useLocation();
-  const isM3 = location.pathname === "/milestone3";
+  const isM3 = location.pathname === "/alerts-forecast";
   const isDash = location.pathname === "/";
 
+  const now = new Date();
+  const timeStr = now.toLocaleString("en-IN", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+
+  const dashLinks: NavItem[] = [
+    { href: "#stations",      icon: "📊", label: "Air Quality" },
+    { href: "#categories",    icon: "🎨", label: "Categories" },
+    { href: "#weather",       icon: "🌤️", label: "Weather" },
+    { href: "#pollutants",    icon: "🧪", label: "Pollution Levels" },
+    { href: "#traffic",       icon: "🚦", label: "Traffic" },
+    { href: "#location",      icon: "📍", label: "My Location" },
+    { href: "#interpolation", icon: "🗺️", label: "Air Quality Map" },
+    { href: "#predictions",   icon: "🔮", label: "Forecast" },
+  ];
+
+  const m3Links: NavItem[] = [
+    { href: "#trend",      icon: "📈", label: "AQI Trend" },
+    { href: "#m3-map",     icon: "🗺️", label: "AQI Map" },
+    { href: "#m3-alerts",  icon: "🚨", label: "Live Alerts" },
+    { href: "#m3-routes",  icon: "🛣️", label: "Route Planner" },
+    { href: "#m3-forecast",icon: "🔮", label: "Forecast" },
+  ];
+
+  const activeLinks = isDash ? dashLinks : isM3 ? m3Links : [];
+
   return (
-    <nav className="sidebar">
-      <Link
-        to="/"
-        className="nav-link"
-        style={{ fontWeight: 700, borderLeftColor: isDash ? "var(--accent)" : "transparent" }}
-      >
-        🌿 Dashboard
-      </Link>
+    <aside className="sidebar">
+      {/* Brand */}
+      <div className="sidebar-brand">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 28 }}>🌿</span>
+          <div>
+            <div className="sidebar-brand-title">AirSense</div>
+            <div className="sidebar-brand-sub">Breathe Better. Live Healthier.</div>
+          </div>
+        </div>
+      </div>
 
-      <Link
-        to="/milestone3"
-        className="nav-link"
-        style={{
-          fontWeight: 700,
-          background: isM3 ? "var(--accent-light)" : "transparent",
-          borderLeftColor: isM3 ? "var(--accent)" : "transparent",
-          color: isM3 ? "var(--accent)" : undefined,
-        }}
-      >
-        ✨ Smart AQ (M3)
-      </Link>
+      {/* Nav links */}
+      <nav className="sidebar-nav">
+        {/* Dashboard */}
+        <Link
+          to="/"
+          className={`nav-link${isDash ? " active" : ""}`}
+        >
+          <span className="nav-link-icon">🏠</span>
+          Dashboard
+        </Link>
 
-      <div style={{ height: 1, background: "var(--border)", margin: "6px 4px" }} />
+        {/* Alerts & Forecast */}
+        <Link
+          to="/alerts-forecast"
+          className={`nav-link${isM3 ? " active" : ""}`}
+        >
+          <span className="nav-link-icon">🚨</span>
+          Alerts & Forecast
+        </Link>
 
-      {/* Dashboard section links */}
-      {isDash && (
-        <>
-          <a href="#stations"      className="nav-link">📊 Air Quality</a>
-          <a href="#categories"    className="nav-link">🎨 Categories</a>
-          <a href="#weather"       className="nav-link">🌤️ Weather</a>
-          <a href="#pollutants"    className="nav-link">🧪 Pollution Levels</a>
-          <a href="#traffic"       className="nav-link">🚦 Traffic</a>
-          <a href="#location"      className="nav-link">📍 My Location</a>
-          <a href="#interpolation" className="nav-link">🗺️ Air Quality Map</a>
-          <a href="#route"         className="nav-link">🛣️ Route Planner</a>
-          <a href="#predictions"   className="nav-link">🔮 Forecast</a>
-        </>
-      )}
+        <div className="sidebar-divider" />
 
-      {/* Milestone 3 section links */}
-      {isM3 && (
-        <>
-          <a href="#trend"         className="nav-link">📈 AQI Trend</a>
-          <a href="#m3-map"        className="nav-link">🗺️ AQI Map</a>
-          <a href="#m3-alerts"     className="nav-link">🚨 Live Alerts</a>
-          <a href="#m3-routes"     className="nav-link">🛣️ Route Planner</a>
-          <a href="#m3-forecast"   className="nav-link">🔮 Forecast</a>
-        </>
-      )}
+        {/* Section-specific links */}
+        {activeLinks.map((item) =>
+          item.href ? (
+            <a key={item.label} href={item.href} className="nav-link">
+              <span className="nav-link-icon">{item.icon}</span>
+              {item.label}
+            </a>
+          ) : (
+            <Link key={item.label} to={item.to!} className="nav-link">
+              <span className="nav-link-icon">{item.icon}</span>
+              {item.label}
+            </Link>
+          )
+        )}
 
-      <div style={{ height: 1, background: "var(--border)", margin: "6px 4px" }} />
+        <div className="sidebar-divider" />
 
-      <Link to="/profile" className="nav-link">👤 My Profile</Link>
-    </nav>
+        <Link to="/profile" className="nav-link">
+          <span className="nav-link-icon">👤</span>
+          My Profile
+        </Link>
+      </nav>
+
+      {/* Footer status */}
+      <div className="sidebar-footer">
+        <div className="sidebar-status">
+          <div className="sidebar-status-dot" />
+          <div>
+            <div style={{ color: "#fff", fontWeight: 600, fontSize: 12 }}>Live Data</div>
+            <div style={{ fontSize: 10, marginTop: 2 }}>Last Updated</div>
+            <div style={{ fontSize: 10 }}>{timeStr}</div>
+          </div>
+          <span style={{ marginLeft: "auto", fontSize: 20 }}>🌿</span>
+        </div>
+      </div>
+    </aside>
   );
 }

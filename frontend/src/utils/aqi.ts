@@ -16,7 +16,7 @@ export const CATEGORIES: AQICategory[] = [
 
 export function colorFor(categoryName: string): string {
   const found = CATEGORIES.find((c) => c.name === categoryName);
-  return found ? found.color : "#64748b";
+  return found ? found.color : "#059669";
 }
 
 export function categoryFor(aqi: number): string {

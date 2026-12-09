@@ -64,11 +64,11 @@ function CustomTooltip({ active, payload, label }: any) {
       background: "#fff", border: "1px solid #bfdbfe",
       borderRadius: 8, padding: "8px 12px", fontSize: 13,
     }}>
-      <p style={{ margin: 0, color: "#4a7ab5", fontSize: 12 }}>{label}</p>
+      <p style={{ margin: 0, color: "var(--muted)", fontSize: 12 }}>{label}</p>
       <p style={{ margin: "4px 0 0", fontWeight: 700, color: aqiColor(aqi), fontSize: 16 }}>
         AQI {aqi}
       </p>
-      <p style={{ margin: "2px 0 0", color: "#1e3a5f", fontSize: 12 }}>
+      <p style={{ margin: "2px 0 0", color: "var(--text)", fontSize: 12 }}>
         {aqiCategory(aqi)}
       </p>
     </div>
@@ -116,7 +116,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
     <div>
       <ResponsiveContainer width="100%" height={260}>
         <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#dbeafe" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
 
           {/* AQI category reference lines */}
           <ReferenceLine y={50}  stroke="#22c55e" strokeDasharray="4 4" strokeOpacity={0.6} />
@@ -127,13 +127,13 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
 
           <XAxis
             dataKey="time"
-            tick={{ fontSize: 11, fill: "#4a7ab5" }}
+            tick={{ fontSize: 11, fill: "var(--muted)" }}
             interval={tickInterval}
             tickLine={false}
-            axisLine={{ stroke: "#bfdbfe" }}
+            axisLine={{ stroke: "var(--border)" }}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#4a7ab5" }}
+            tick={{ fontSize: 11, fill: "var(--muted)" }}
             tickLine={false}
             axisLine={false}
             domain={[0, "auto"]}
@@ -153,7 +153,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
       </ResponsiveContainer>
 
       {/* AQI category legend */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: "0.74rem", color: "#4a7ab5" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: "0.74rem", color: "var(--muted)" }}>
         {[
           { label: "Good",        color: "#22c55e", y: 0   },
           { label: "Moderate",    color: "#eab308", y: 51  },
@@ -174,3 +174,4 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
     </div>
   );
 }
+

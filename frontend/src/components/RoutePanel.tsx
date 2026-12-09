@@ -8,7 +8,7 @@ import StatCard from "./StatCard";
 // ── AQI helpers ────────────────────────────────────────────────────────────
 
 function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#4a7ab5";
+  if (aqi == null) return "var(--muted)";
   if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
   if (aqi <= 150) return "#f97316";
@@ -43,7 +43,7 @@ const ROUTE_COLORS = ["#22c55e", "#eab308", "#ef4444"];
 
 // Rank colour: 0=green(best), 1=yellow, 2=red(worst)
 function rankColor(index: number): string {
-  return ROUTE_COLORS[index] ?? "#1a56db";
+  return ROUTE_COLORS[index] ?? "#059669";
 }
 
 function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }: RouteMapProps) {
@@ -79,7 +79,7 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
                 center={[seg.lat, seg.lon]}
                 radius={6}
                 pathOptions={{
-                  color: "#1e3a5f",
+                  color: "var(--text)",
                   fillColor: aqiColor(seg.estimated_aqi),
                   fillOpacity: 0.9,
                   weight: 1,
@@ -98,7 +98,7 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
           <CircleMarker
             center={[fromLat, fromLon]}
             radius={10}
-            pathOptions={{ color: "#1e3a5f", fillColor: "#1a56db", fillOpacity: 1 }}
+            pathOptions={{ color: "var(--text)", fillColor: "#059669", fillOpacity: 1 }}
           >
             <Popup><strong>🔵 {fromLabel || "Origin"}</strong></Popup>
           </CircleMarker>
@@ -106,7 +106,7 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
           <CircleMarker
             center={[toLat, toLon]}
             radius={10}
-            pathOptions={{ color: "#1e3a5f", fillColor: "#3b82f6", fillOpacity: 1 }}
+            pathOptions={{ color: "var(--text)", fillColor: "#34d399", fillOpacity: 1 }}
           >
             <Popup><strong>🔵 {toLabel || "Destination"}</strong></Popup>
           </CircleMarker>
@@ -114,8 +114,8 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
       </div>
 
       {/* Legend */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8, fontSize: "0.76rem", color: "#4a7ab5" }}>
-        <strong style={{ color: "#1e3a5f", alignSelf: "center" }}>Routes:</strong>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8, fontSize: "0.76rem", color: "var(--muted)" }}>
+        <strong style={{ color: "var(--text)", alignSelf: "center" }}>Routes:</strong>
         {[
           { label: "Best (lowest pollution)",  color: "#22c55e" },
           { label: "2nd",                      color: "#eab308" },
@@ -126,7 +126,7 @@ function RouteMap({ routes, fromLat, fromLon, toLat, toLon, fromLabel, toLabel }
             {e.label}
           </span>
         ))}
-        <span style={{ marginLeft: 8, alignSelf: "center" }}><strong style={{ color: "#1e3a5f" }}>Dots:</strong></span>
+        <span style={{ marginLeft: 8, alignSelf: "center" }}><strong style={{ color: "var(--text)" }}>Dots:</strong></span>
         {[
           { label: "Good",        color: "#22c55e" },
           { label: "Moderate",    color: "#eab308" },
@@ -269,9 +269,9 @@ function PlaceInput({ value, onChange, placeholder, id }: PlaceInputProps) {
                 cursor: "pointer",
                 fontSize: "0.88rem",
                 borderBottom: "1px solid #eff6ff",
-                color: "#1e3a5f",
+                color: "var(--text)",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#eff6ff")}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg)")}
               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
             >
               📍 {s}
@@ -367,7 +367,7 @@ export default function RoutePanel() {
 
         {/* Quick-fill pairs */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-          <span style={{ fontSize: "0.76rem", color: "#4a7ab5", alignSelf: "center" }}>Quick fill:</span>
+          <span style={{ fontSize: "0.76rem", color: "var(--muted)", alignSelf: "center" }}>Quick fill:</span>
           {QUICK_PAIRS.map((pair) => (
             <button
               key={pair.label}
@@ -403,10 +403,10 @@ export default function RoutePanel() {
       {result && (
         <>
           {/* Journey header */}
-          <div style={{ marginBottom: 14, fontSize: "0.9rem", color: "#4a7ab5" }}>
-            <strong style={{ color: "#e2e8f0" }}>{result.from_label || "Origin"}</strong>
+          <div style={{ marginBottom: 14, fontSize: "0.9rem", color: "var(--muted)" }}>
+            <strong style={{ color: "var(--text)" }}>{result.from_label || "Origin"}</strong>
             {" → "}
-            <strong style={{ color: "#e2e8f0" }}>{result.to_label || "Destination"}</strong>
+            <strong style={{ color: "var(--text)" }}>{result.to_label || "Destination"}</strong>
           </div>
 
           {/* Recommendation banner */}
@@ -414,11 +414,11 @@ export default function RoutePanel() {
             padding: "12px 16px",
             marginBottom: 16,
             borderRadius: 8,
-            backgroundColor: "#eff6ff",
+            backgroundColor: "var(--bg)",
             border: "1px solid #1a56db",
           }}>
-            <strong style={{ color: "#1e3a5f" }}>✅ Recommended: {result.recommended_label}</strong>
-            <p style={{ margin: "6px 0 0", fontSize: "0.88rem", color: "#4a7ab5" }}>
+            <strong style={{ color: "var(--text)" }}>✅ Recommended: {result.recommended_label}</strong>
+            <p style={{ margin: "6px 0 0", fontSize: "0.88rem", color: "var(--muted)" }}>
               {result.recommended_reason}
             </p>
           </div>
@@ -449,7 +449,7 @@ export default function RoutePanel() {
           </div>
 
           {/* Comparison table */}
-          <SectionCard id="route-comparison-table" title="Route Comparison" icon="📋" accent="#1a56db">
+          <SectionCard id="route-comparison-table" title="Route Comparison" icon="📋" accent="#059669">
             <table>
               <thead>
                 <tr>
@@ -477,7 +477,7 @@ export default function RoutePanel() {
                         {r.avg_aqi?.toFixed(0) ?? "—"}
                       </span>
                       <br />
-                      <span style={{ fontSize: "0.75rem", color: "#4a7ab5" }}>
+                      <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
                         {aqiLabel(r.avg_aqi)}
                       </span>
                     </td>
@@ -511,3 +511,5 @@ export default function RoutePanel() {
     </div>
   );
 }
+
+

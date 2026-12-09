@@ -17,18 +17,18 @@ function BackendLoading({ attempt }: { attempt: number }) {
   return (
     <div style={{
       minHeight: "100vh",
-      background: "#eff6ff",
+      background: "var(--bg)",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
       gap: 16,
       fontFamily: "'Segoe UI', Arial, sans-serif",
-      color: "#1e3a5f",
+      color: "var(--text)",
     }}>
       <div style={{ fontSize: 48 }}>🌿</div>
       <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>AirSense</h2>
-      <p style={{ margin: 0, color: "#4a7ab5", fontSize: 15 }}>
+      <p style={{ margin: 0, color: "var(--muted)", fontSize: 15 }}>
         {attempt < 3
           ? "Connecting to server…"
           : "Server is starting up, please wait…"}
@@ -126,3 +126,4 @@ export default function App() {
     </Routes>
   );
 }
+

@@ -3,7 +3,7 @@ import { getCityForecast } from "../services/api";
 import type { ForecastResponse, ForecastHorizon } from "../services/api";
 
 function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#4a7ab5";
+  if (aqi == null) return "var(--muted)";
   if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
   if (aqi <= 150) return "#f97316";
@@ -73,7 +73,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
           backgroundColor: "rgba(245,158,11,0.08)",
         }}>
           <strong>⚠️ Using earlier data</strong>
-          <p style={{ margin: "6px 0 0", fontSize: "0.86rem", color: "#4a7ab5" }}>
+          <p style={{ margin: "6px 0 0", fontSize: "0.86rem", color: "var(--muted)" }}>
             The most recent readings did not meet quality standards. This forecast is based on an earlier valid period.
           </p>
         </div>
@@ -94,7 +94,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
               borderRadius: 10,
               padding: 16,
             }}>
-              <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "#4a7ab5", fontWeight: 600 }}>
+              <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>
                 In {f.horizon_hours === 1 ? "1 hour" : f.horizon_hours === 24 ? "24 hours" : `${f.horizon_hours} hours`}
               </p>
               <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color }}>
@@ -105,13 +105,13 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
                   <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color, fontWeight: 600 }}>
                     {ha.category}
                   </p>
-                  <p style={{ margin: "6px 0 0", fontSize: "0.76rem", color: "#4a7ab5" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: "0.76rem", color: "var(--muted)" }}>
                     {outdoorIcon(ha.outdoor_activity)} {outdoorLabel(ha.outdoor_activity)}
                   </p>
                 </>
               )}
               {pi && (
-                <p style={{ margin: "4px 0 0", fontSize: "0.74rem", color: "#4a7ab5" }}>
+                <p style={{ margin: "4px 0 0", fontSize: "0.74rem", color: "var(--muted)" }}>
                   Range: {Math.round(pi.lower_90)} – {Math.round(pi.upper_90)}
                 </p>
               )}
@@ -128,15 +128,15 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
         return (
           <div style={{
             padding: "14px 16px", borderRadius: 8, marginBottom: 16,
-            backgroundColor: "#eff6ff",
+            backgroundColor: "var(--bg)",
             border: `1px solid #bfdbfe`,
           }}>
-            <strong style={{ color: "#1e3a5f" }}>⚕️ Health Advice for the Next 24 Hours</strong>
+            <strong style={{ color: "var(--text)" }}>⚕️ Health Advice for the Next 24 Hours</strong>
             <p style={{ margin: "8px 0 4px", fontSize: "0.88rem" }}>{ha.health_message}</p>
-            <p style={{ margin: "0 0 8px", fontSize: "0.84rem", color: "#4a7ab5" }}>
+            <p style={{ margin: "0 0 8px", fontSize: "0.84rem", color: "var(--muted)" }}>
               For children, elderly and those with breathing conditions: {ha.sensitive_message}
             </p>
-            <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.84rem", color: "#4a7ab5", lineHeight: 1.7 }}>
+            <ul style={{ margin: 0, paddingLeft: 20, fontSize: "0.84rem", color: "var(--muted)", lineHeight: 1.7 }}>
               {ha.recommended_actions.map((a: string, i: number) => <li key={i}>{a}</li>)}
             </ul>
           </div>
@@ -175,7 +175,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
                     </span>
                   ) : "—"}
                 </td>
-                <td style={{ fontSize: "0.84rem", color: "#4a7ab5" }}>
+                <td style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
                   {pi ? `${Math.round(pi.lower_90)} – ${Math.round(pi.upper_90)}` : "—"}
                 </td>
               </tr>
@@ -190,3 +190,5 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
     </div>
   );
 }
+
+

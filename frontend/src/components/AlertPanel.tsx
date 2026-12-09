@@ -102,11 +102,11 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
           onClick={dismissToast}
           style={{
             position: "fixed", top: 76, right: 20, zIndex: 9999,
-            background: "#1e3a5f", color: "#fff",
+            background: "var(--green-dark)", color: "#fff",
             padding: "12px 18px", borderRadius: 10,
             boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
             maxWidth: 320, cursor: "pointer", fontSize: 14,
-            borderLeft: "4px solid #1a56db",
+            borderLeft: "4px solid var(--green-mid)",
           }}
         >
           🔔 {toast}
@@ -134,7 +134,7 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
               <p style={{ margin: 0, fontWeight: 700, color: alert.color, fontSize: 18 }}>
                 AQI {alert.aqi} — {alert.category}
               </p>
-              <p style={{ margin: 0, fontSize: 12, color: "#4a7ab5" }}>
+              <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>
                 {cityLabel ?? "Current location"} · Your threshold: AQI {alert.threshold}
               </p>
             </div>
@@ -149,20 +149,20 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
           </div>
 
           {/* Short advice */}
-          <p style={{ margin: "0 0 10px", fontWeight: 600, fontSize: 15, color: "#1e3a5f" }}>
+          <p style={{ margin: "0 0 10px", fontWeight: 600, fontSize: 15, color: "var(--text)" }}>
             💡 {alert.short_advice}
           </p>
 
           {/* Health message */}
-          <p style={{ margin: "0 0 6px", fontSize: 14, color: "#1e3a5f" }}>
+          <p style={{ margin: "0 0 6px", fontSize: 14, color: "var(--text)" }}>
             {alert.health_message}
           </p>
-          <p style={{ margin: "0 0 10px", fontSize: 13, color: "#4a7ab5" }}>
+          <p style={{ margin: "0 0 10px", fontSize: 13, color: "var(--muted)" }}>
             Sensitive groups: {alert.sensitive_message}
           </p>
 
           {/* Actions */}
-          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: "#4a7ab5", lineHeight: 1.8 }}>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: "var(--muted)", lineHeight: 1.8 }}>
             {alert.recommended_actions.map((a, i) => <li key={i}>{a}</li>)}
           </ul>
 
@@ -178,7 +178,7 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
       )}
 
       {/* FCM notification status */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#4a7ab5" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--muted)" }}>
         {fcmStatus === "granted" && (
           <span style={{ color: "#22c55e" }}>🔔 Push notifications enabled</span>
         )}
@@ -195,3 +195,4 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
     </div>
   );
 }
+

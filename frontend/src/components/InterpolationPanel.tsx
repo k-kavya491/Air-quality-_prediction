@@ -34,7 +34,7 @@ function aqiLabel(aqi: number | null | undefined): string {
 }
 
 function aqiAccent(aqi: number | null | undefined): string {
-  if (aqi == null) return "#4a7ab5";
+  if (aqi == null) return "var(--muted)";
   if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
   if (aqi <= 150) return "#f97316";
@@ -158,7 +158,7 @@ export default function InterpolationPanel({
             title="Nearby Stations Used"
             value={estimate.stations_used}
             sub={estimate.is_covered ? "✅ Good coverage" : "⚠️ Limited coverage"}
-            accent={estimate.is_covered ? "#1a56db" : "#1a56db"}
+            accent={estimate.is_covered ? "#059669" : "#059669"}
           />
           <StatCard
             icon="📏"
@@ -169,7 +169,7 @@ export default function InterpolationPanel({
                 : "—"
             }
             sub="Distance to closest monitor"
-            accent="#1a56db"
+            accent="#059669"
           />
         </div>
       )}
@@ -184,7 +184,7 @@ export default function InterpolationPanel({
           id="interpolation-map"
           title="Air Quality Map"
           icon="🗺️"
-          accent="#1a56db"
+          accent="#059669"
         >
           <PollutionMap
             latitude={latitude}
@@ -212,7 +212,7 @@ export default function InterpolationPanel({
           id="method-comparison"
           title="Estimation Method Comparison"
           icon="⚖️"
-          accent="#1a56db"
+          accent="#059669"
         >
           <table>
             <thead>
@@ -252,3 +252,5 @@ export default function InterpolationPanel({
     </div>
   );
 }
+
+

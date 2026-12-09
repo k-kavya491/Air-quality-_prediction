@@ -41,7 +41,7 @@ interface PollutionMapProps {
 
 /** AQI colour matching the backend aqi_category scale */
 function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#4a7ab5";
+  if (aqi == null) return "var(--muted)";
   if (aqi <= 50)  return "#22c55e";   // Good
   if (aqi <= 100) return "#eab308";   // Moderate
   if (aqi <= 150) return "#f97316";   // Unhealthy for Sensitive
@@ -122,8 +122,8 @@ export default function PollutionMap({
             center={[latitude, longitude]}
             radius={9}
             pathOptions={{
-              color: "#1a56db",
-              fillColor: "#1a56db",
+              color: "#059669",
+              fillColor: "#059669",
               fillOpacity: 0.9,
             }}
           >
@@ -141,7 +141,7 @@ export default function PollutionMap({
               center={[interpolatedPoint.lat, interpolatedPoint.lon]}
               radius={12}
               pathOptions={{
-                color: "#1e3a5f",
+                color: "var(--text)",
                 fillColor: aqiColor(interpolatedPoint.aqi),
                 fillOpacity: 0.95,
                 weight: 2,
@@ -173,7 +173,7 @@ export default function PollutionMap({
                 center={[station.latitude, station.longitude]}
                 radius={8}
                 pathOptions={{
-                  color: "#1e3a5f",
+                  color: "var(--text)",
                   fillColor: aqiColor(station.aqi_value),
                   fillOpacity: 0.9,
                   weight: 1.5,
@@ -256,3 +256,5 @@ export default function PollutionMap({
     </div>
   );
 }
+
+

@@ -53,11 +53,11 @@ const LON_FALLBACK: Record<string, number> = {
 };
 
 function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#1a56db";
+  if (aqi == null) return "#059669";
   if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
   if (aqi <= 150) return "#f97316";
-  if (aqi <= 200) return "#ef4444";
+  if (aqi <= 200) return "#dc2626";
   if (aqi <= 300) return "#a855f7";
   return "#7f1d1d";
 }
@@ -159,14 +159,14 @@ export default function Milestone3() {
             title="Active Alerts"
             value={stats.alerts_now}
             sub={`${stats.alerts_now} station${stats.alerts_now !== 1 ? "s" : ""} above threshold`}
-            accent={stats.alerts_now > 0 ? "#ef4444" : "#22c55e"}
+            accent={stats.alerts_now > 0 ? "#dc2626" : "#22c55e"}
           />
           <StatCard
             icon="📡"
             title="Stations Reporting"
             value={stats.active_stations}
             sub={`in ${data?.city_label ?? city}`}
-            accent="#1a56db"
+            accent="#059669"
           />
         </div>
       )}
@@ -174,7 +174,7 @@ export default function Milestone3() {
       {/* ── Tab bar ── */}
       <div style={{
         display: "flex", gap: 4, marginBottom: 20, flexWrap: "wrap",
-        borderBottom: "2px solid #bfdbfe", paddingBottom: 0,
+        borderBottom: "2px solid var(--border)", paddingBottom: 0,
       }}>
         {TABS.map((tab) => (
           <button
@@ -185,7 +185,7 @@ export default function Milestone3() {
               border: "none", cursor: "pointer",
               background: "transparent",
               fontWeight: 600, fontSize: 14,
-              color: activeTab === tab.key ? "#1a56db" : "#4a7ab5",
+              color: activeTab === tab.key ? "#059669" : "var(--muted)",
               borderBottom: activeTab === tab.key ? "2px solid #1a56db" : "2px solid transparent",
               marginBottom: -2,
               borderRadius: "6px 6px 0 0",
@@ -201,7 +201,7 @@ export default function Milestone3() {
       {activeTab === "overview" && (
         <>
           {/* AQI Trend Chart */}
-          <SectionCard id="trend" title="AQI Trend" icon="📈" accent="#1a56db">
+          <SectionCard id="trend" title="AQI Trend" icon="📈" accent="#059669">
             <p className="subtitle">Historical air quality readings for {data?.city_label ?? city}</p>
             <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
               {[12, 24, 48, 72].map((h) => (
@@ -210,8 +210,8 @@ export default function Milestone3() {
                   className="btn btn-ghost"
                   style={{
                     fontSize: 12, padding: "4px 12px",
-                    background: trendHours === h ? "#1a56db" : "transparent",
-                    color: trendHours === h ? "#fff" : "#4a7ab5",
+                    background: trendHours === h ? "#059669" : "transparent",
+                    color: trendHours === h ? "#fff" : "var(--muted)",
                   }}
                   onClick={() => setTrendHours(h)}
                 >
@@ -223,7 +223,7 @@ export default function Milestone3() {
           </SectionCard>
 
           {/* Heatmap */}
-          <SectionCard id="m3-map" title="Air Quality Map" icon="🗺️" accent="#1a56db">
+          <SectionCard id="m3-map" title="Air Quality Map" icon="🗺️" accent="#059669">
             <InterpolationPanel latitude={lat} longitude={lon} cityKey={city} />
           </SectionCard>
         </>
@@ -232,7 +232,7 @@ export default function Milestone3() {
       {/* ══════════════════ TAB: Live Alerts ══════════════════ */}
       {activeTab === "alerts" && (
         <>
-          <SectionCard id="m3-alerts" title="Real-Time AQI Alert" icon="🚨" accent="#ef4444">
+          <SectionCard id="m3-alerts" title="Real-Time AQI Alert" icon="🚨" accent="#dc2626">
             <p className="subtitle">
               Alert triggers when AQI exceeds your personal threshold (set in My Profile).
               Push notifications require browser permission.
@@ -246,7 +246,7 @@ export default function Milestone3() {
           </SectionCard>
 
           {/* AQI category guide */}
-          <SectionCard id="m3-guide" title="Air Quality Guide" icon="📋" accent="#1a56db">
+          <SectionCard id="m3-guide" title="Air Quality Guide" icon="📋" accent="#059669">
             <table>
               <thead>
                 <tr>
@@ -261,7 +261,7 @@ export default function Milestone3() {
                   { range: "0–50",   cat: "Good",           outdoor: "✅ Unrestricted", advice: "Enjoy outdoor activities freely.",              color: "#22c55e" },
                   { range: "51–100", cat: "Moderate",        outdoor: "🟡 Moderate",    advice: "Sensitive groups should take care.",            color: "#eab308" },
                   { range: "101–150",cat: "Sensitive Groups",outdoor: "🟠 Limit",       advice: "Wear a mask if you have asthma.",               color: "#f97316" },
-                  { range: "151–200",cat: "Unhealthy",       outdoor: "🔴 Avoid",       advice: "Wear a mask. Limit time outside.",              color: "#ef4444" },
+                  { range: "151–200",cat: "Unhealthy",       outdoor: "🔴 Avoid",       advice: "Wear a mask. Limit time outside.",              color: "#dc2626" },
                   { range: "201–300",cat: "Very Unhealthy",  outdoor: "🔴 Avoid",       advice: "Stay indoors. Use N95 mask if going out.",      color: "#a855f7" },
                   { range: "301+",   cat: "Hazardous",       outdoor: "🔴 Avoid",       advice: "Stay indoors. Health emergency.",               color: "#7f1d1d" },
                 ].map((row) => (
@@ -269,7 +269,7 @@ export default function Milestone3() {
                     <td><strong style={{ color: row.color }}>{row.range}</strong></td>
                     <td style={{ color: row.color, fontWeight: 600 }}>{row.cat}</td>
                     <td>{row.outdoor}</td>
-                    <td style={{ fontSize: "0.88rem", color: "#4a7ab5" }}>{row.advice}</td>
+                    <td style={{ fontSize: "0.88rem", color: "var(--muted)" }}>{row.advice}</td>
                   </tr>
                 ))}
               </tbody>
@@ -280,7 +280,7 @@ export default function Milestone3() {
 
       {/* ══════════════════ TAB: Route Planner ══════════════════ */}
       {activeTab === "routes" && (
-        <SectionCard id="m3-routes" title="Smart Route Recommendation" icon="🛣️" accent="#1a56db">
+        <SectionCard id="m3-routes" title="Smart Route Recommendation" icon="🛣️" accent="#059669">
           <p className="subtitle">
             Enter origin and destination. The system estimates AQI at 5 points along each
             route and recommends the cleanest option.
@@ -292,12 +292,12 @@ export default function Milestone3() {
       {/* ══════════════════ TAB: Forecast ══════════════════ */}
       {activeTab === "forecast" && (
         <>
-          <SectionCard id="m3-forecast" title="1–24 Hour AQI Forecast" icon="🔮" accent="#1a56db">
+          <SectionCard id="m3-forecast" title="1–24 Hour AQI Forecast" icon="🔮" accent="#059669">
             <PredictionsTable city={city} />
           </SectionCard>
 
           {/* Forecast trend chart */}
-          <SectionCard id="m3-forecast-trend" title="Recent AQI Trend" icon="📈" accent="#1a56db">
+          <SectionCard id="m3-forecast-trend" title="Recent AQI Trend" icon="📈" accent="#059669">
             <p className="subtitle">Last 24 hours leading up to the forecast window</p>
             <AQITrendChart cityKey={city} hours={24} />
           </SectionCard>
@@ -306,3 +306,5 @@ export default function Milestone3() {
     </div>
   );
 }
+
+

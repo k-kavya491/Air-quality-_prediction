@@ -25,8 +25,6 @@ export default function Sidebar() {
     { href: "#pollutants",    icon: "🧪", label: "Pollution Levels" },
     { href: "#traffic",       icon: "🚦", label: "Traffic" },
     { href: "#location",      icon: "📍", label: "My Location" },
-    { href: "#interpolation", icon: "🗺️", label: "Air Quality Map" },
-    { href: "#predictions",   icon: "🔮", label: "Forecast" },
   ];
 
   const m3Links: NavItem[] = [

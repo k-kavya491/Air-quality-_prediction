@@ -24,7 +24,7 @@ PROCESSED_DIR = BASE / "data" / "processed"
 @router.get("/history")
 def get_aqi_history(
     city: str = Query("visakhapatnam", description="City key"),
-    hours: int = Query(24, ge=1, le=168, description="Hours of history (1–168)"),
+    hours: int = Query(24, ge=1, le=720, description="Hours of history (1–720)"),
 ):
     """
     Return recent AQI readings formatted for Recharts.
@@ -51,7 +51,9 @@ def get_aqi_history(
                             "timestamp": row["hour"].isoformat(),
                             "aqi": round(float(aqi), 1),
                         })
-                if len(points) >= 3:
+                # Only use live data if it covers at least half the requested window
+                min_points = max(3, min(hours // 4, 12))
+                if len(points) >= min_points and len(points) >= hours * 0.5:
                     return {
                         "city": city,
                         "source": "live",
@@ -76,8 +78,10 @@ def get_aqi_history(
         for _, row in df.iterrows():
             aqi = row["aqi_extended_estimate"]
             if pd.notna(aqi):
+                # Format: show date for >24h windows, just time for 24h
+                fmt = "%d/%m" if hours > 24 else "%H:%M"
                 points.append({
-                    "time": row["timestamp"].strftime("%d/%m %H:%M"),
+                    "time": row["timestamp"].strftime(fmt),
                     "timestamp": row["timestamp"].isoformat(),
                     "aqi": round(float(aqi), 1),
                 })

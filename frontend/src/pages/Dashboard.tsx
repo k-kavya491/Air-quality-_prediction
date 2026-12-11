@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 import BarChart from "../components/BarChart";
 import CategoryBreakdown from "../components/CategoryBreakdown";
-import InterpolationPanel from "../components/InterpolationPanel";
 import LocationPanel from "../components/LocationPanel";
-import PredictionsTable from "../components/PredictionsTable";
 import SectionCard from "../components/SectionCard";
 import StatCard from "../components/StatCard";
-import AQITrendChart from "../components/AQITrendChart";
 
 import { getCities, getOverview, getCurrentEnvironmentalData } from "../services/api";
 import type { City, EnvironmentalData } from "../services/api";
@@ -94,7 +91,6 @@ export default function Dashboard() {
   const [envLoading, setEnvLoading] = useState(false);
   const [envError, setEnvError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [trendHours, setTrendHours] = useState(24);
 
   useEffect(() => {
     getCities().then((r) => setCities(r.data)).catch(() => {});
@@ -193,7 +189,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Map + Pollutants row ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 20 }}>
 
         {/* Map / location */}
         <SectionCard
@@ -261,7 +257,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Traffic + Weather row ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
 
         {/* Traffic */}
         <SectionCard
@@ -335,26 +331,6 @@ export default function Dashboard() {
         </SectionCard>
       </div>
 
-      {/* ── AQI Trend chart ── */}
-      <SectionCard id="trend" title="Air Quality Trend" icon="📈" accent="#059669"
-        action={
-          <div style={{ display: "flex", gap: 6 }}>
-            {[24, 48, 168].map((h) => (
-              <button
-                key={h}
-                className={`btn btn-sm ${trendHours === h ? "" : "btn-ghost"}`}
-                style={{ padding: "4px 12px", fontSize: 12 }}
-                onClick={() => setTrendHours(h)}
-              >
-                {h === 24 ? "24h" : h === 48 ? "7 Days" : "30 Days"}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        <AQITrendChart cityKey={city} hours={trendHours} />
-      </SectionCard>
-
       {/* ── Air Quality by Station + Category ── */}
       <div className="charts">
         <SectionCard id="stations" title="Air Quality by Station" icon="📊" accent="#059669">
@@ -368,16 +344,6 @@ export default function Dashboard() {
             : <p className="placeholder">No data yet.</p>}
         </SectionCard>
       </div>
-
-      {/* ── Air Quality Map ── */}
-      <SectionCard id="interpolation" title="Air Quality Map" icon="🗺️" accent="#059669">
-        <InterpolationPanel latitude={lat} longitude={lon} cityKey={city} />
-      </SectionCard>
-
-      {/* ── Forecast ── */}
-      <SectionCard id="predictions" title="Air Quality Forecast" icon="🔮" accent="#059669">
-        <PredictionsTable city={city} />
-      </SectionCard>
 
       {/* Warnings */}
       {data?.warnings && data.warnings.length > 0 && (

@@ -3,10 +3,12 @@ import useGeolocation from "../hooks/useGeolocation";
 import { getCurrentAirQuality } from "../services/api";
 import { colorFor } from "../utils/aqi";
 import PollutionMap, { type MapStation } from "./PollutionMap";
+
 const SOURCE_LABELS: Record<string, string> = {
   waqi: "Reported by a WAQI station",
-  openaq_calculated: "Calculated from PM readings (US EPA scale)",
+  openaq_calculated: "Calculated from PM readings",
 };
+
 interface AQIReading {
   value: number;
   category: string;
@@ -14,235 +16,133 @@ interface AQIReading {
   source: string;
   timestamp?: string | null;
 }
-interface Pollutant {
-  parameter: string;
-  value: number;
-  unit: string | null;
-  station_name: string;
-  distance_km: number;
-  timestamp: string;
-}
+
 interface AirQualityData {
   aqi: AQIReading | null;
   stations: MapStation[];
-  pollutants: Pollutant[];
+  pollutants: { parameter: string; value: number; unit: string | null }[];
   warnings: string[];
 }
+
 export default function LocationPanel() {
   const { status, location, error, requestLocation } = useGeolocation();
   const [air, setAir] = useState<AirQualityData | null>(null);
   const [airError, setAirError] = useState<string | null>(null);
+
   const lat = location?.latitude;
   const lon = location?.longitude;
+
   useEffect(() => {
     if (lat == null || lon == null) return;
     let cancelled = false;
     setAir(null);
     setAirError(null);
     getCurrentAirQuality(lat, lon)
-      .then((res) => {
-        if (!cancelled) {
-          setAir(res.data as AirQualityData);
-        }
-      })
+      .then((res) => { if (!cancelled) setAir(res.data as AirQualityData); })
       .catch((err: unknown) => {
         if (!cancelled) {
-          const message =
-            typeof err === "object" &&
-            err !== null &&
-            "response" in err
-              ? (
-                  err as {
-                    response?: {
-                      data?: { detail?: string };
-                    };
-                  }
-                ).response?.data?.detail
-              : undefined;
-          setAirError(
-            message || "Could not load air quality for your location."
-          );
+          const msg = typeof err === "object" && err !== null && "response" in err
+            ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+            : undefined;
+          setAirError(msg || "Could not load air quality.");
         }
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [lat, lon]);
-  const aqiStation = air?.aqi
-    ? air.stations.find(
-        (station) => station.name === air.aqi?.station
-      )
-    : null;
+
+  // ── Not yet shared location ──────────────────────────────────────────
+  if (status === "idle") {
+    return (
+      <div>
+        <p className="placeholder">
+          Share your location to see air quality near you.
+        </p>
+        <button className="btn" onClick={requestLocation} style={{ marginTop: 10 }}>
+          📍 Share my location
+        </button>
+      </div>
+    );
+  }
+
+  if (status === "requesting") {
+    return <p className="placeholder">Finding your location…</p>;
+  }
+
+  // ── Location found ───────────────────────────────────────────────────
   return (
     <div>
-      {status === "idle" && (
-        <>
-          <p className="placeholder">
-            Share your location to see air quality near you.
-            Your browser will ask for permission first.
-          </p>
-          <button className="btn" onClick={requestLocation}>
-            Share my location
-          </button>
-        </>
-      )}
-      {status === "requesting" && (
-        <p className="placeholder">
-          Waiting for permission and locating you...
-        </p>
-      )}
-      {error && (
-        <div className="error-box">{error.message}</div>
-      )}
+      {error && <div className="error-box">{error.message}</div>}
+
       {location && (
-        <div className="coords">
-          <p>
-            Latitude:{" "}
-            <strong>{location.latitude.toFixed(5)}</strong>
-          </p>
-          <p>
-            Longitude:{" "}
-            <strong>{location.longitude.toFixed(5)}</strong>
-          </p>
-          {location.accuracy_m != null && (
-            <p>
-              Accuracy: ± {Math.round(location.accuracy_m)} m
-            </p>
-          )}
-          <p>
-            Captured:{" "}
-            {new Date(location.captured_at).toLocaleString()}
-          </p>
-        </div>
-      )}
+        /* Side-by-side: info left, map right */
+        <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 20, alignItems: "start" }}>
 
-      {location && !air && !airError && (
-        <p className="placeholder">
-          Loading air quality near you...
-        </p>
-      )}
-
-      {air && (
-        <div className="coords">
-          {air.aqi ? (
-            <>
-              <p
-                style={{
-                  margin: "14px 0 0",
-                  fontSize: 14,
-                  color: "var(--muted)",
-                }}
-              >
-                Air quality near you
-              </p>
-
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 48,
-                  fontWeight: 700,
-                  color: colorFor(air.aqi.category),
-                }}
-              >
-                {air.aqi.value}
-              </p>
-
-              <p
-                style={{
-                  margin: "0 0 8px",
-                  color: colorFor(air.aqi.category),
-                  fontWeight: 600,
-                }}
-              >
-                {air.aqi.category}
-              </p>
-
-              <p className="placeholder">
-                {SOURCE_LABELS[air.aqi.source] ||
-                  air.aqi.source}
-              </p>
-
-              <p>
-                Station: {air.aqi.station || "Unknown"}
-                {aqiStation?.distance_km != null
-                  ? ` (${aqiStation.distance_km} km away)`
-                  : ""}
-              </p>
-
-              {air.aqi.timestamp && (
-                <p>
-                  Reading time:{" "}
-                  {new Date(
-                    air.aqi.timestamp
-                  ).toLocaleString()}
-                </p>
+          {/* Left — coords + AQI */}
+          <div>
+            <div style={{ marginBottom: 12, fontSize: 13, lineHeight: 1.8 }}>
+              <div><span style={{ color: "var(--muted)" }}>Latitude</span> <strong>{location.latitude.toFixed(5)}</strong></div>
+              <div><span style={{ color: "var(--muted)" }}>Longitude</span> <strong>{location.longitude.toFixed(5)}</strong></div>
+              {location.accuracy_m != null && (
+                <div><span style={{ color: "var(--muted)" }}>Accuracy</span> ± {Math.round(location.accuracy_m)} m</div>
               )}
-            </>
-          ) : (
-            <p className="placeholder">
-              No AQI value from a nearby station right now.
-            </p>
-          )}
+              <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 4 }}>
+                {new Date(location.captured_at).toLocaleString()}
+              </div>
+            </div>
 
-          {air.pollutants.length > 0 && (
-            <p style={{ marginTop: 14 }}>
-              Pollutants:
-            </p>
-          )}
+            {/* AQI near user */}
+            {!air && !airError && (
+              <p className="placeholder" style={{ fontSize: 12 }}>Loading air quality…</p>
+            )}
+            {airError && <p className="status-line">{airError}</p>}
+            {air?.aqi && (
+              <div style={{
+                background: "var(--bg)", borderRadius: 10,
+                padding: "14px 16px", border: "1px solid var(--border)",
+              }}>
+                <p style={{ margin: "0 0 4px", fontSize: 11, color: "var(--muted)", fontWeight: 600, textTransform: "uppercase" }}>
+                  Air Quality Near You
+                </p>
+                <p style={{ margin: 0, fontSize: 36, fontWeight: 700, color: colorFor(air.aqi.category), lineHeight: 1 }}>
+                  {air.aqi.value}
+                </p>
+                <p style={{ margin: "4px 0 6px", fontWeight: 600, color: colorFor(air.aqi.category), fontSize: 13 }}>
+                  {air.aqi.category}
+                </p>
+                <p style={{ margin: 0, fontSize: 11, color: "var(--muted)" }}>
+                  {SOURCE_LABELS[air.aqi.source] || air.aqi.source}
+                </p>
+                {air.aqi.station && (
+                  <p style={{ margin: "4px 0 0", fontSize: 11, color: "var(--muted)" }}>
+                    📍 {air.aqi.station}
+                  </p>
+                )}
+              </div>
+            )}
+            {air && !air.aqi && (
+              <p className="placeholder" style={{ fontSize: 12 }}>No AQI reading nearby.</p>
+            )}
 
-          {air.pollutants.map((pollutant) => (
-            <p key={pollutant.parameter}>
-              {pollutant.parameter.toUpperCase()}:{" "}
-              <strong>
-                {pollutant.value} {pollutant.unit ?? ""}
-              </strong>
-              {" · "}
-              {pollutant.station_name}
-              {" ("}
-              {pollutant.distance_km} km
-              {") · "}
-              {new Date(
-                pollutant.timestamp
-              ).toLocaleString()}
-            </p>
-          ))}
+            {/* Refresh button */}
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={requestLocation}
+              style={{ marginTop: 12, width: "100%" }}
+            >
+              🔄 Refresh location
+            </button>
+          </div>
 
-          {air.warnings.length > 0 && (
-            <p className="placeholder">
-              {air.warnings.join(" · ")}
-            </p>
-          )}
+          {/* Right — map */}
+          <div style={{ borderRadius: 10, overflow: "hidden", border: "1px solid var(--border)", minHeight: 260 }}>
+            <PollutionMap
+              latitude={location.latitude}
+              longitude={location.longitude}
+              stations={air?.stations ?? []}
+            />
+          </div>
         </div>
-      )}
-
-      {location && air && (
-        <div style={{ marginTop: 20 }}>
-          <h3>Interactive Pollution Map</h3>
-
-          <PollutionMap
-            latitude={location.latitude}
-            longitude={location.longitude}
-            stations={air.stations}
-          />
-        </div>
-      )}
-
-      {airError && (
-        <div className="error-box">{airError}</div>
-      )}
-
-      {(status === "success" ||
-        status === "error") && (
-        <button
-          className="btn"
-          onClick={requestLocation}
-        >
-          {status === "success"
-            ? "Refresh location"
-            : "Try again"}
-        </button>
       )}
     </div>
   );
 }
-

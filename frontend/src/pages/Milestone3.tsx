@@ -186,7 +186,7 @@ export default function Milestone3() {
               background: "transparent",
               fontWeight: 600, fontSize: 14,
               color: activeTab === tab.key ? "#059669" : "var(--muted)",
-              borderBottom: activeTab === tab.key ? "2px solid #1a56db" : "2px solid transparent",
+              borderBottom: activeTab === tab.key ? "2px solid #059669" : "2px solid transparent",
               marginBottom: -2,
               borderRadius: "6px 6px 0 0",
               transition: "color 0.15s",

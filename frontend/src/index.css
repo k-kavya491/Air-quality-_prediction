@@ -55,9 +55,9 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  background: var(--green-dark);
+  border-bottom: none;
+  box-shadow: none;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -66,7 +66,7 @@ body {
 .brand {
   font-size: 18px;
   font-weight: 700;
-  color: var(--green-dark);
+  color: #ffffff;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -77,13 +77,14 @@ body {
   align-items: center;
   gap: 14px;
   font-size: 14px;
+  color: rgba(255,255,255,0.85);
 }
 
 .avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--green-mid);
+  background: rgba(255,255,255,0.2);
   color: #fff;
   display: flex;
   align-items: center;
@@ -91,6 +92,7 @@ body {
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.3);
 }
 
 /* ── Sidebar ──────────────────────────────────────────────────────────────*/
@@ -204,7 +206,7 @@ body {
 .main {
   grid-area: main;
   min-width: 0;
-  padding: 20px 24px;
+  padding: 24px 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -246,7 +248,7 @@ body {
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 20px 22px;
   box-shadow: var(--shadow);
 }
 

@@ -254,7 +254,7 @@ function PlaceInput({ value, onChange, placeholder, id }: PlaceInputProps) {
           left: 0,
           right: 0,
           zIndex: 1000,
-          background: "#ffffff",
+          background: "var(--white)",
           border: "1px solid #bfdbfe",
           borderRadius: 8,
           boxShadow: "0 4px 14px rgba(26,86,219,0.12)",
@@ -511,5 +511,6 @@ export default function RoutePanel() {
     </div>
   );
 }
+
 
 

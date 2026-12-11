@@ -129,7 +129,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
           <div style={{
             padding: "14px 16px", borderRadius: 8, marginBottom: 16,
             backgroundColor: "var(--bg)",
-            border: `1px solid #bfdbfe`,
+            border: `1px solid var(--border)`,
           }}>
             <strong style={{ color: "var(--text)" }}>⚕️ Health Advice for the Next 24 Hours</strong>
             <p style={{ margin: "8px 0 4px", fontSize: "0.88rem" }}>{ha.health_message}</p>
@@ -190,5 +190,6 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
     </div>
   );
 }
+
 
 

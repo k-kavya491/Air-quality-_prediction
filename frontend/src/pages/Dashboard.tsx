@@ -137,7 +137,6 @@ export default function Dashboard() {
       {/* ── Top toolbar ── */}
       <div className="toolbar">
         <div>
-          <h1 className="page-title">Air Quality Dashboard</h1>
           <p className="subtitle">
             {data ? `Updated ${new Date(data.updated_at).toLocaleTimeString()} · ${data.city_label}` : "Loading…"}
           </p>
@@ -154,11 +153,6 @@ export default function Dashboard() {
       </div>
 
       {error && <div className="error-box">⚠️ {error}</div>}
-      {data?.is_fallback && (
-        <div className="error-box">
-          ⚠️ No local stations reporting — showing nearest available station.
-        </div>
-      )}
 
       {/* ── Top 4 stat cards ── */}
       <div className="stats">

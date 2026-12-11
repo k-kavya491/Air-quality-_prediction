@@ -29,36 +29,29 @@ export default function Header({ status: _ }: HeaderProps) {
 
   return (
     <header className="header">
-      {/* City selector / breadcrumb area */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 16, color: "var(--accent)" }}>📍</span>
-        <span style={{ fontWeight: 600, fontSize: 15, color: "var(--text)" }}>
-          Visakhapatnam
-        </span>
-        <span style={{ color: "var(--muted)", fontSize: 12 }}>▾</span>
+      {/* Title */}
+      <div style={{ fontWeight: 700, fontSize: 16, color: "#ffffff" }}>
+        Air Quality Dashboard
       </div>
 
       {/* Right side */}
       <div className="header-right">
-        {/* Notification bell */}
-        <div style={{ position: "relative", cursor: "pointer" }}>
-          <span style={{ fontSize: 20 }}>🔔</span>
-        </div>
+        {userName && (
+          <span style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{userName}</span>
+        )}
 
-        {/* User avatar linking to profile */}
         <Link to="/profile" style={{ textDecoration: "none" }}>
           <div className="avatar" title={userName ?? "Profile"}>
             {initials}
           </div>
         </Link>
 
-        {/* Logout */}
         <button
           onClick={handleLogout}
           style={{
             background: "transparent",
-            border: "1px solid var(--border)",
-            color: "var(--muted)",
+            border: "1px solid rgba(255,255,255,0.3)",
+            color: "rgba(255,255,255,0.85)",
             borderRadius: 6,
             padding: "5px 12px",
             cursor: "pointer",

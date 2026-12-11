@@ -38,7 +38,7 @@ function BackendLoading({ attempt }: { attempt: number }) {
         {[0, 1, 2].map((i) => (
           <div key={i} style={{
             width: 10, height: 10, borderRadius: "50%",
-            background: "#1a56db",
+            background: "#059669",
             animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
             opacity: 0.3,
           }} />
@@ -126,4 +126,5 @@ export default function App() {
     </Routes>
   );
 }
+
 

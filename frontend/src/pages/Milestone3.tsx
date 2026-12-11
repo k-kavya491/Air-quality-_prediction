@@ -21,6 +21,7 @@ import AlertPanel from "../components/AlertPanel";
 import RoutePanel from "../components/RoutePanel";
 import InterpolationPanel from "../components/InterpolationPanel";
 import PredictionsTable from "../components/PredictionsTable";
+import PersonalisedAdvisory from "../components/PersonalisedAdvisory";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -115,7 +116,7 @@ export default function Milestone3() {
   const nextHourGru = forecast?.forecasts?.[0]?.gru ?? null;
 
   return (
-    <div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {/* ── Page header ── */}
       <div className="toolbar">
         <div>
@@ -204,18 +205,23 @@ export default function Milestone3() {
           <SectionCard id="trend" title="AQI Trend" icon="📈" accent="#059669">
             <p className="subtitle">Historical air quality readings for {data?.city_label ?? city}</p>
             <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              {[12, 24, 48, 72].map((h) => (
+              {[
+                { h: 24,  label: "24h" },
+                { h: 168, label: "7 Days" },
+                { h: 720, label: "30 Days" },
+              ].map(({ h, label }) => (
                 <button
                   key={h}
                   className="btn btn-ghost"
                   style={{
-                    fontSize: 12, padding: "4px 12px",
+                    fontSize: 12, padding: "4px 14px",
                     background: trendHours === h ? "#059669" : "transparent",
                     color: trendHours === h ? "#fff" : "var(--muted)",
+                    borderColor: trendHours === h ? "#059669" : "var(--border)",
                   }}
                   onClick={() => setTrendHours(h)}
                 >
-                  {h}h
+                  {label}
                 </button>
               ))}
             </div>
@@ -232,9 +238,21 @@ export default function Milestone3() {
       {/* ══════════════════ TAB: Live Alerts ══════════════════ */}
       {activeTab === "alerts" && (
         <>
+          {/* Personalised Advisory */}
+          <SectionCard id="m3-advisory" title="Personalised Health Advisory" icon="🩺" accent="#059669">
+            <p className="subtitle">
+              Recommendations based on your health profile and current AQI in {data?.city_label ?? city}.
+            </p>
+            <PersonalisedAdvisory
+              aqi={stats?.avg_aqi ?? null}
+              cityLabel={data?.city_label ?? city}
+            />
+          </SectionCard>
+
+          {/* Real-time alert */}
           <SectionCard id="m3-alerts" title="Real-Time AQI Alert" icon="🚨" accent="#dc2626">
             <p className="subtitle">
-              Alert triggers when AQI exceeds your personal threshold (set in My Profile).
+              Alert triggers when AQI exceeds your personal threshold (set above or in My Profile).
               Push notifications require browser permission.
             </p>
             <AlertPanel
@@ -296,10 +314,32 @@ export default function Milestone3() {
             <PredictionsTable city={city} />
           </SectionCard>
 
-          {/* Forecast trend chart */}
-          <SectionCard id="m3-forecast-trend" title="Recent AQI Trend" icon="📈" accent="#059669">
-            <p className="subtitle">Last 24 hours leading up to the forecast window</p>
-            <AQITrendChart cityKey={city} hours={24} />
+          <SectionCard id="m3-forecast-trend" title="Recent AQI Trend" icon="📈" accent="#059669"
+            action={
+              <div style={{ display: "flex", gap: 6 }}>
+                {[
+                  { h: 24,  label: "24h" },
+                  { h: 168, label: "7 Days" },
+                  { h: 720, label: "30 Days" },
+                ].map(({ h, label }) => (
+                  <button
+                    key={h}
+                    className="btn btn-ghost"
+                    style={{
+                      fontSize: 12, padding: "4px 14px",
+                      background: trendHours === h ? "#059669" : "transparent",
+                      color: trendHours === h ? "#fff" : "var(--muted)",
+                      borderColor: trendHours === h ? "#059669" : "var(--border)",
+                    }}
+                    onClick={() => setTrendHours(h)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            <AQITrendChart cityKey={city} hours={trendHours} />
           </SectionCard>
         </>
       )}

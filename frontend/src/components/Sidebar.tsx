@@ -1,10 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
 
 interface NavItem {
-  to?: string;
-  href?: string;
+  sectionId: string;
   icon: string;
   label: string;
+}
+
+function scrollTo(id: string) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 export default function Sidebar() {
@@ -19,20 +25,19 @@ export default function Sidebar() {
   });
 
   const dashLinks: NavItem[] = [
-    { href: "#stations",      icon: "📊", label: "Air Quality" },
-    { href: "#categories",    icon: "🎨", label: "Categories" },
-    { href: "#weather",       icon: "🌤️", label: "Weather" },
-    { href: "#pollutants",    icon: "🧪", label: "Pollution Levels" },
-    { href: "#traffic",       icon: "🚦", label: "Traffic" },
-    { href: "#location",      icon: "📍", label: "My Location" },
+    { sectionId: "stations",      icon: "📊", label: "Air Quality" },
+    { sectionId: "categories",    icon: "🎨", label: "Categories" },
+    { sectionId: "weather",       icon: "🌤️", label: "Weather" },
+    { sectionId: "pollutants",    icon: "🧪", label: "Pollution Levels" },
+    { sectionId: "traffic",       icon: "🚦", label: "Traffic" },
+    { sectionId: "location",      icon: "📍", label: "My Location" },
   ];
 
   const m3Links: NavItem[] = [
-    { href: "#trend",      icon: "📈", label: "AQI Trend" },
-    { href: "#m3-map",     icon: "🗺️", label: "AQI Map" },
-    { href: "#m3-alerts",  icon: "🚨", label: "Live Alerts" },
-    { href: "#m3-routes",  icon: "🛣️", label: "Route Planner" },
-    { href: "#m3-forecast",icon: "🔮", label: "Forecast" },
+    { sectionId: "trend",       icon: "📈", label: "AQI Trend" },
+    { sectionId: "m3-alerts",   icon: "🚨", label: "Live Alerts" },
+    { sectionId: "m3-routes",   icon: "🛣️", label: "Route Planner" },
+    { sectionId: "m3-forecast", icon: "🔮", label: "Forecast" },
   ];
 
   const activeLinks = isDash ? dashLinks : isM3 ? m3Links : [];
@@ -53,39 +58,30 @@ export default function Sidebar() {
       {/* Nav links */}
       <nav className="sidebar-nav">
         {/* Dashboard */}
-        <Link
-          to="/"
-          className={`nav-link${isDash ? " active" : ""}`}
-        >
+        <Link to="/" className={`nav-link${isDash ? " active" : ""}`}>
           <span className="nav-link-icon">🏠</span>
           Dashboard
         </Link>
 
         {/* Alerts & Forecast */}
-        <Link
-          to="/alerts-forecast"
-          className={`nav-link${isM3 ? " active" : ""}`}
-        >
+        <Link to="/alerts-forecast" className={`nav-link${isM3 ? " active" : ""}`}>
           <span className="nav-link-icon">🚨</span>
           Alerts & Forecast
         </Link>
 
         <div className="sidebar-divider" />
 
-        {/* Section-specific links */}
-        {activeLinks.map((item) =>
-          item.href ? (
-            <a key={item.label} href={item.href} className="nav-link">
-              <span className="nav-link-icon">{item.icon}</span>
-              {item.label}
-            </a>
-          ) : (
-            <Link key={item.label} to={item.to!} className="nav-link">
-              <span className="nav-link-icon">{item.icon}</span>
-              {item.label}
-            </Link>
-          )
-        )}
+        {/* Section scroll links — use onClick, never change URL */}
+        {activeLinks.map((item) => (
+          <button
+            key={item.sectionId}
+            className="nav-link"
+            onClick={() => scrollTo(item.sectionId)}
+          >
+            <span className="nav-link-icon">{item.icon}</span>
+            {item.label}
+          </button>
+        ))}
 
         <div className="sidebar-divider" />
 

@@ -29,6 +29,9 @@ from api.route import router as route_router
 # Admin retraining and registry router
 from api.admin import router as admin_router
 
+# Personalised advisory router
+from api.advisory import router as advisory_router
+
 # AQI alerts router
 from api.alerts import router as alerts_router
 
@@ -84,6 +87,9 @@ app.include_router(route_router, prefix="/api")
 
 # Admin retraining and registry endpoints
 app.include_router(admin_router, prefix="/api")
+
+# Personalised advisory endpoints
+app.include_router(advisory_router, prefix="/api")
 
 # AQI alerts endpoints
 app.include_router(alerts_router, prefix="/api")

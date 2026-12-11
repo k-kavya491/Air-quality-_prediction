@@ -451,4 +451,48 @@ export interface TrendResponse {
 export const getCityTrend = (city: string, hours: number = 24) =>
   api.get<TrendResponse>("/trends/history", { params: { city, hours } });
 
+// ── Milestone 3: Advisory ─────────────────────────────────────────────────
+
+export interface TravelAdvice {
+  can_travel: boolean;
+  recommendation: string;
+  best_time: string;
+  route_tip: string;
+}
+
+export interface ActivityAdvice {
+  outdoor_ok: boolean;
+  activity_level: "unrestricted" | "light_only" | "indoors";
+  specific_advice: string;
+}
+
+export interface AdvisoryResponse {
+  aqi: number;
+  category: string;
+  color: string;
+  user_threshold: number;
+  alert_triggered: boolean;
+  general_advice: string;
+  sensitive_advice: string | null;
+  travel: TravelAdvice;
+  activity: ActivityAdvice;
+  protective_measures: string[];
+  is_personalised: boolean;
+}
+
+export interface AdvisoryRequest {
+  aqi: number;
+  user_id?: number;
+  has_asthma?: boolean;
+  is_elderly?: boolean;
+  is_child?: boolean;
+  custom_threshold?: number;
+}
+
+export const getPersonalisedAdvisory = (payload: AdvisoryRequest) =>
+  api.post<AdvisoryResponse>("/advisory/personalised", payload);
+
+export const getProfileSummary = (userId: number) =>
+  api.get(`/advisory/profile-summary/${userId}`);
+
 export default api;

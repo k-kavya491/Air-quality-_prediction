@@ -129,7 +129,7 @@ export default function Dashboard() {
   }));
 
   return (
-    <div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {/* ── Top toolbar ── */}
       <div className="toolbar">
         <div>

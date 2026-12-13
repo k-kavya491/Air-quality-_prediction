@@ -8,10 +8,9 @@
  */
 
 import { useEffect, useState, useCallback } from "react";
-import { checkAqiAlert } from "../services/api";
+import { checkAqiAlert, saveFCMToken, getUser } from "../services/api";
 import type { AlertCheckResponse } from "../services/api";
 import { initFCM, onFCMMessage, fcmIsConfigured } from "../services/firebase";
-import { saveFCMToken } from "../services/api";
 
 interface AlertPanelProps {
   lat: number;
@@ -44,8 +43,32 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
   const [error, setError] = useState<string | null>(null);
   const [fcmStatus, setFcmStatus] = useState<"idle" | "granted" | "denied" | "unsupported">("idle");
   const [toast, setToast] = useState<string | null>(null);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
 
-  // Check AQI alert
+  // Load user email and check notification permission
+  useEffect(() => {
+    if (userId) {
+      getUser(Number(userId)).then((r) => setUserEmail(r.data.email)).catch(() => {});
+    }
+    if ("Notification" in window) {
+      setNotifPermission(Notification.permission);
+    }
+  }, [userId]);
+
+  async function requestPushPermission() {
+    if (!("Notification" in window)) return;
+    const perm = await Notification.requestPermission();
+    setNotifPermission(perm);
+    if (perm === "granted") {
+      // Show a test notification
+      new Notification("AirSense Alerts Enabled", {
+        body: "You will now receive air quality alerts for your location.",
+        icon: "/favicon.ico",
+      });
+      setFcmStatus("granted");
+    }
+  }
   const checkAlert = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -75,15 +98,13 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
         return;
       }
       setFcmStatus("granted");
-      // Save token to backend
       if (userId) {
         saveFCMToken({ user_id: userId, token }).catch(() => {});
       }
     });
 
-    // Listen for foreground messages
     const unsub = onFCMMessage((payload) => {
-      const msg = payload.notification?.body ?? "New air quality alert";
+      const msg = (payload as { notification?: { body?: string } }).notification?.body ?? "New air quality alert";
       setToast(msg);
       setTimeout(() => setToast(null), 6000);
     });
@@ -178,18 +199,31 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
       )}
 
       {/* FCM notification status */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--muted)" }}>
-        {fcmStatus === "granted" && (
-          <span style={{ color: "#22c55e" }}>🔔 Push notifications enabled</span>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontSize: 12, marginTop: 12 }}>
+        {/* Push notification button */}
+        {notifPermission !== "granted" ? (
+          <button
+            className="btn btn-sm"
+            onClick={requestPushPermission}
+            style={{ background: "#059669" }}
+          >
+            🔔 Enable Push Notifications
+          </button>
+        ) : (
+          <span style={{ color: "#22c55e", fontWeight: 600 }}>🔔 Push notifications enabled</span>
         )}
-        {fcmStatus === "denied" && (
-          <span style={{ color: "#ef4444" }}>🔕 Push notifications blocked — allow in browser settings</span>
+
+        {/* Email display */}
+        {userEmail && (
+          <span style={{ color: "var(--muted)" }}>
+            📧 Alerts sent to: <strong style={{ color: "var(--text)" }}>{userEmail}</strong>
+          </span>
         )}
-        {fcmStatus === "unsupported" && (
-          <span>🔕 Push notifications not configured</span>
-        )}
-        {fcmStatus === "idle" && (
-          <span>Requesting notification permission…</span>
+
+        {notifPermission === "denied" && (
+          <span style={{ color: "#ef4444" }}>
+            🔕 Notifications blocked — allow in browser settings (🔒 icon in address bar)
+          </span>
         )}
       </div>
     </div>

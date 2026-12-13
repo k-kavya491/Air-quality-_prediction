@@ -1,22 +1,19 @@
 import { Link, useLocation } from "react-router-dom";
-
-interface NavItem {
-  sectionId: string;
-  icon: string;
-  label: string;
-}
+import { useAppContext } from "../services/appContext";
 
 function scrollTo(id: string) {
   const el = document.getElementById(id);
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export default function Sidebar() {
   const location = useLocation();
-  const isM3 = location.pathname === "/alerts-forecast";
-  const isDash = location.pathname === "/";
+  const { darkMode, toggleDarkMode } = useAppContext();
+
+  const isM3       = location.pathname === "/alerts-forecast";
+  const isDash     = location.pathname === "/";
+  const isProfile  = location.pathname === "/profile";
+  const isSettings = location.pathname === "/settings";
 
   const now = new Date();
   const timeStr = now.toLocaleString("en-IN", {
@@ -24,23 +21,25 @@ export default function Sidebar() {
     hour: "2-digit", minute: "2-digit",
   });
 
-  const dashLinks: NavItem[] = [
-    { sectionId: "stations",      icon: "📊", label: "Air Quality" },
-    { sectionId: "categories",    icon: "🎨", label: "Categories" },
-    { sectionId: "weather",       icon: "🌤️", label: "Weather" },
-    { sectionId: "pollutants",    icon: "🧪", label: "Pollution Levels" },
-    { sectionId: "traffic",       icon: "🚦", label: "Traffic" },
-    { sectionId: "location",      icon: "📍", label: "My Location" },
+  const dashLinks = [
+    { id: "stations",     icon: "📊", label: "Air Quality" },
+    { id: "weather",      icon: "🌤️", label: "Weather & Traffic" },
+    { id: "pollutants",   icon: "🧪", label: "Pollution Levels" },
+    { id: "location",     icon: "📍", label: "My Location" },
   ];
 
-  const m3Links: NavItem[] = [
-    { sectionId: "trend",       icon: "📈", label: "AQI Trend" },
-    { sectionId: "m3-alerts",   icon: "🚨", label: "Live Alerts" },
-    { sectionId: "m3-routes",   icon: "🛣️", label: "Route Planner" },
-    { sectionId: "m3-forecast", icon: "🔮", label: "Forecast" },
+  const m3Links = [
+    { id: "m3-advisory",  icon: "🩺", label: "Health Advisory" },
+    { id: "m3-alerts",    icon: "🚨", label: "Live Alerts" },
+    { id: "trend",        icon: "📈", label: "AQI Trend" },
+    { id: "m3-routes",    icon: "🛣️", label: "Route Planner" },
+    { id: "m3-forecast",  icon: "🔮", label: "Forecast" },
   ];
 
   const activeLinks = isDash ? dashLinks : isM3 ? m3Links : [];
+
+  const navLinkClass = (active: boolean) =>
+    `nav-link${active ? " active" : ""}`;
 
   return (
     <aside className="sidebar">
@@ -57,41 +56,49 @@ export default function Sidebar() {
 
       {/* Nav links */}
       <nav className="sidebar-nav">
-        {/* Dashboard */}
-        <Link to="/" className={`nav-link${isDash ? " active" : ""}`}>
-          <span className="nav-link-icon">🏠</span>
-          Dashboard
+        <Link to="/" className={navLinkClass(isDash)}>
+          <span className="nav-link-icon">🏠</span> Dashboard
         </Link>
 
-        {/* Alerts & Forecast */}
-        <Link to="/alerts-forecast" className={`nav-link${isM3 ? " active" : ""}`}>
-          <span className="nav-link-icon">🚨</span>
-          Alerts & Forecast
+        <Link to="/alerts-forecast" className={navLinkClass(isM3)}>
+          <span className="nav-link-icon">🚨</span> Alerts & Forecast
         </Link>
 
         <div className="sidebar-divider" />
 
-        {/* Section scroll links — use onClick, never change URL */}
         {activeLinks.map((item) => (
           <button
-            key={item.sectionId}
+            key={item.id}
             className="nav-link"
-            onClick={() => scrollTo(item.sectionId)}
+            onClick={() => scrollTo(item.id)}
           >
             <span className="nav-link-icon">{item.icon}</span>
             {item.label}
           </button>
         ))}
 
-        <div className="sidebar-divider" />
+        {activeLinks.length > 0 && <div className="sidebar-divider" />}
 
-        <Link to="/profile" className="nav-link">
-          <span className="nav-link-icon">👤</span>
-          My Profile
+        <Link to="/profile" className={navLinkClass(isProfile)}>
+          <span className="nav-link-icon">👤</span> My Profile
         </Link>
+
+        <Link to="/settings" className={navLinkClass(isSettings)}>
+          <span className="nav-link-icon">⚙️</span> Settings
+        </Link>
+
+        {/* Dark mode quick toggle */}
+        <button
+          className="nav-link"
+          onClick={toggleDarkMode}
+          style={{ marginTop: 4 }}
+        >
+          <span className="nav-link-icon">{darkMode ? "☀️" : "🌙"}</span>
+          {darkMode ? "Light Mode" : "Dark Mode"}
+        </button>
       </nav>
 
-      {/* Footer status */}
+      {/* Footer */}
       <div className="sidebar-footer">
         <div className="sidebar-status">
           <div className="sidebar-status-dot" />

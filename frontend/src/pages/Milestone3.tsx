@@ -22,6 +22,7 @@ import RoutePanel from "../components/RoutePanel";
 import InterpolationPanel from "../components/InterpolationPanel";
 import PredictionsTable from "../components/PredictionsTable";
 import PersonalisedAdvisory from "../components/PersonalisedAdvisory";
+import { useAppContext } from "../services/appContext";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -77,8 +78,10 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export default function Milestone3() {
+  const { selectedCity: contextCity, setSelectedCity } = useAppContext();
   const [cities, setCities] = useState<City[]>([]);
-  const [city, setCity] = useState("visakhapatnam");
+  const city = contextCity;
+  const setCity = setSelectedCity;
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -89,9 +92,9 @@ export default function Milestone3() {
   const userId = sessionStorage.getItem("airsenseUserId");
   const userIdNum = userId ? Number(userId) : null;
 
-  const selectedCity = cities.find((c) => c.key === city);
-  const lat = selectedCity?.latitude ?? LAT_FALLBACK[city] ?? 17.6868;
-  const lon = selectedCity?.longitude ?? LON_FALLBACK[city] ?? 83.2185;
+  const selectedCityObj = cities.find((c) => c.key === city);
+  const lat = selectedCityObj?.latitude ?? LAT_FALLBACK[city] ?? 17.6868;
+  const lon = selectedCityObj?.longitude ?? LON_FALLBACK[city] ?? 83.2185;
 
   // Load cities
   useEffect(() => {
@@ -346,5 +349,6 @@ export default function Milestone3() {
     </div>
   );
 }
+
 
 

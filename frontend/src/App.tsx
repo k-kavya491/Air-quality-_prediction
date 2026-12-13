@@ -2,12 +2,14 @@ import { useEffect, useState, useCallback } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import { getHealth } from "./services/api";
+import { AppProvider } from "./services/appContext";
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import Milestone3 from "./pages/Milestone3";
 
@@ -100,30 +102,27 @@ export default function App() {
   const userId = sessionStorage.getItem("airsenseUserId");
 
   return (
-    <Routes>
-      <Route path="/login"    element={<Login />} />
-      <Route path="/register" element={<Register />} />
+    <AppProvider>
+      <Routes>
+        <Route path="/login"    element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
-      <Route path="/" element={
-        userId
-          ? <AppLayout><Dashboard /></AppLayout>
-          : <Navigate to="/login" replace />
-      } />
+        <Route path="/" element={
+          userId ? <AppLayout><Dashboard /></AppLayout> : <Navigate to="/login" replace />
+        } />
+        <Route path="/alerts-forecast" element={
+          userId ? <AppLayout><Milestone3 /></AppLayout> : <Navigate to="/login" replace />
+        } />
+        <Route path="/profile" element={
+          userId ? <AppLayout><Profile /></AppLayout> : <Navigate to="/login" replace />
+        } />
+        <Route path="/settings" element={
+          userId ? <AppLayout><Settings /></AppLayout> : <Navigate to="/login" replace />
+        } />
 
-      <Route path="/profile" element={
-        userId
-          ? <AppLayout><Profile /></AppLayout>
-          : <Navigate to="/login" replace />
-      } />
-
-      <Route path="/alerts-forecast" element={
-        userId
-          ? <AppLayout><Milestone3 /></AppLayout>
-          : <Navigate to="/login" replace />
-      } />
-
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </AppProvider>
   );
 }
 

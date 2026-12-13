@@ -1,20 +1,26 @@
 /**
- * AQI Trend Chart — Milestone 3
- * Renders hourly AQI history using Recharts LineChart.
- * Colour bands match the AQI category scale.
+ * AQI Trend Chart — Past + Future combined
+ *
+ * Shows:
+ *   ——————  Solid line   = past AQI readings (historical/live)
+ *   - - - -  Dashed line  = future forecast (+1h, +3h, +6h, +24h from LSTM/GRU)
+ *
+ * Both lines share the same x-axis timeline so users can see
+ * "where we came from → where we are → where we're going"
  */
 
 import { useEffect, useState } from "react";
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ReferenceLine, ResponsiveContainer, Legend,
+  ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ReferenceLine, ResponsiveContainer, Legend, ReferenceLine as RefLine,
 } from "recharts";
-import { getCityTrend } from "../services/api";
+import { getCityTrend, getCityForecast } from "../services/api";
 
-interface TrendPoint {
+interface ChartPoint {
   time: string;
-  timestamp: string;
-  aqi: number;
+  past?: number;      // solid line — historical AQI
+  forecast?: number;  // dashed line — predicted AQI
+  isForecast?: boolean;
 }
 
 interface AQITrendChartProps {
@@ -22,7 +28,8 @@ interface AQITrendChartProps {
   hours?: number;
 }
 
-function aqiColor(aqi: number): string {
+function aqiColor(aqi: number | undefined): string {
+  if (!aqi) return "#059669";
   if (aqi <= 50)  return "#22c55e";
   if (aqi <= 100) return "#eab308";
   if (aqi <= 150) return "#f97316";
@@ -40,90 +47,139 @@ function aqiCategory(aqi: number): string {
   return "Hazardous";
 }
 
-// Custom dot coloured by AQI value
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function ColoredDot(props: any) {
-  const { cx, cy, payload } = props;
-  if (!cx || !cy) return null;
-  return (
-    <circle
-      cx={cx} cy={cy} r={3}
-      fill={aqiColor(payload.aqi)}
-      stroke="#fff" strokeWidth={1}
-    />
-  );
-}
-
-// Custom tooltip
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
-  const aqi = payload[0]?.value;
+  const past     = payload.find((p: { name: string }) => p.name === "Past AQI")?.value;
+  const forecast = payload.find((p: { name: string }) => p.name === "Forecast AQI")?.value;
+  const aqi = past ?? forecast;
+
   return (
     <div style={{
-      background: "#fff", border: "1px solid #bfdbfe",
+      background: "var(--white)", border: "1.5px solid #064e3b",
       borderRadius: 8, padding: "8px 12px", fontSize: 13,
+      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
     }}>
-      <p style={{ margin: 0, color: "var(--muted)", fontSize: 12 }}>{label}</p>
-      <p style={{ margin: "4px 0 0", fontWeight: 700, color: aqiColor(aqi), fontSize: 16 }}>
-        AQI {aqi}
-      </p>
-      <p style={{ margin: "2px 0 0", color: "var(--text)", fontSize: 12 }}>
-        {aqiCategory(aqi)}
-      </p>
+      <p style={{ margin: 0, color: "var(--muted)", fontSize: 11 }}>{label}</p>
+      {past != null && (
+        <p style={{ margin: "4px 0 0", fontWeight: 700, color: aqiColor(past), fontSize: 15 }}>
+          Past AQI: {past}
+        </p>
+      )}
+      {forecast != null && (
+        <p style={{ margin: "4px 0 0", fontWeight: 700, color: aqiColor(forecast), fontSize: 15 }}>
+          Forecast: {forecast} <span style={{ fontSize: 11, fontWeight: 400 }}>({aqiCategory(forecast)})</span>
+        </p>
+      )}
+      {aqi != null && <p style={{ margin: "2px 0 0", color: "var(--muted)", fontSize: 11 }}>{aqiCategory(aqi)}</p>}
     </div>
   );
 }
 
 export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProps) {
-  const [data, setData] = useState<TrendPoint[]>([]);
-  const [source, setSource] = useState<string>("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
+  const [source, setSource]       = useState<string>("");
+  const [loading, setLoading]     = useState(true);
+  const [nowLabel, setNowLabel]   = useState<string>("");
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
 
-    getCityTrend(cityKey, hours)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res.data.data ?? []);
-          setSource(res.data.source ?? "");
+    // Fetch past trend AND forecast in parallel
+    Promise.allSettled([
+      getCityTrend(cityKey, hours),
+      getCityForecast(cityKey),
+    ]).then(([trendRes, forecastRes]) => {
+      if (cancelled) return;
+
+      // ── Past data ────────────────────────────────────────────────
+      const pastPoints: ChartPoint[] = [];
+      if (trendRes.status === "fulfilled") {
+        const raw = trendRes.value.data.data ?? [];
+        setSource(trendRes.value.data.source ?? "");
+        raw.forEach((p) => {
+          pastPoints.push({ time: p.time, past: p.aqi });
+        });
+      }
+
+      // ── Future forecast ──────────────────────────────────────────
+      const futurePoints: ChartPoint[] = [];
+      if (forecastRes.status === "fulfilled") {
+        const forecasts = forecastRes.value.data.forecasts ?? [];
+        // Use GRU (most accurate), fall back to persistence
+        forecasts.forEach((f) => {
+          const aqi = f.gru ?? f.persistence;
+          const label = `+${f.horizon_hours}h`;
+          futurePoints.push({ time: label, forecast: Math.round(aqi), isForecast: true });
+        });
+      }
+
+      // ── Combine: past → "Now" marker → future ──────────────────
+      if (pastPoints.length > 0) {
+        const lastPast = pastPoints[pastPoints.length - 1];
+        setNowLabel(lastPast.time);
+        // Bridge: carry last past value into first forecast point
+        if (futurePoints.length > 0) {
+          futurePoints[0] = { ...futurePoints[0], past: lastPast.past };
         }
-      })
-      .catch(() => {
-        if (!cancelled) setError("Trend data unavailable");
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      }
+
+      setChartData([...pastPoints, ...futurePoints]);
+      setLoading(false);
+    });
 
     return () => { cancelled = true; };
   }, [cityKey, hours]);
 
   if (loading) return <p className="placeholder">Loading AQI trend…</p>;
-  if (error)   return <p className="placeholder">{error}</p>;
-  if (data.length === 0) return <p className="placeholder">No trend data available.</p>;
+  if (chartData.length === 0) return <p className="placeholder">No trend data available.</p>;
 
-  // Determine line colour by average AQI
-  const avgAqi = data.reduce((s, d) => s + d.aqi, 0) / data.length;
-  const lineColor = aqiColor(avgAqi);
-
-  // Thin out x-axis ticks for readability
-  const tickInterval = Math.ceil(data.length / 8);
+  const tickInterval = Math.ceil(chartData.length / 8);
+  const avgPast = chartData.filter(d => d.past).reduce((s, d) => s + (d.past ?? 0), 0)
+    / (chartData.filter(d => d.past).length || 1);
 
   return (
     <div>
-      <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+      {/* Legend labels */}
+      <div style={{ display: "flex", gap: 20, marginBottom: 8, fontSize: 12, color: "var(--muted)" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ display: "inline-block", width: 24, height: 2, background: aqiColor(avgPast), borderRadius: 2 }} />
+          Past AQI (recorded)
+        </span>
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ display: "inline-block", width: 24, height: 2, background: "#059669",
+            borderTop: "2px dashed #059669", background: "none" } as React.CSSProperties} />
+          <span style={{ borderTop: "2px dashed #059669", width: 24, display: "inline-block" }} />
+          Forecast (predicted)
+        </span>
+        {nowLabel && (
+          <span style={{ marginLeft: "auto", color: "#059669", fontWeight: 600 }}>
+            📍 Now: {nowLabel}
+          </span>
+        )}
+      </div>
+
+      <ResponsiveContainer width="100%" height={280}>
+        <ComposedChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
 
-          {/* AQI category reference lines */}
-          <ReferenceLine y={50}  stroke="#22c55e" strokeDasharray="4 4" strokeOpacity={0.6} />
-          <ReferenceLine y={100} stroke="#eab308" strokeDasharray="4 4" strokeOpacity={0.6} />
-          <ReferenceLine y={150} stroke="#f97316" strokeDasharray="4 4" strokeOpacity={0.6} />
-          <ReferenceLine y={200} stroke="#ef4444" strokeDasharray="4 4" strokeOpacity={0.6} />
-          <ReferenceLine y={300} stroke="#a855f7" strokeDasharray="4 4" strokeOpacity={0.6} />
+          {/* AQI category bands */}
+          <ReferenceLine y={50}  stroke="#22c55e" strokeDasharray="4 3" strokeOpacity={0.5} />
+          <ReferenceLine y={100} stroke="#eab308" strokeDasharray="4 3" strokeOpacity={0.5} />
+          <ReferenceLine y={150} stroke="#f97316" strokeDasharray="4 3" strokeOpacity={0.5} />
+          <ReferenceLine y={200} stroke="#ef4444" strokeDasharray="4 3" strokeOpacity={0.5} />
+          <ReferenceLine y={300} stroke="#a855f7" strokeDasharray="4 3" strokeOpacity={0.5} />
+
+          {/* "Now" vertical line */}
+          {nowLabel && (
+            <RefLine
+              x={nowLabel}
+              stroke="#059669"
+              strokeWidth={2}
+              label={{ value: "Now", position: "insideTopRight", fontSize: 11, fill: "#059669" }}
+            />
+          )}
 
           <XAxis
             dataKey="time"
@@ -140,27 +196,43 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
             width={36}
           />
           <Tooltip content={<CustomTooltip />} />
+
+          {/* Past — solid coloured line */}
           <Line
             type="monotone"
-            dataKey="aqi"
-            stroke={lineColor}
-            strokeWidth={2}
-            dot={<ColoredDot />}
-            activeDot={{ r: 5, fill: lineColor }}
-            name="AQI"
+            dataKey="past"
+            name="Past AQI"
+            stroke={aqiColor(avgPast)}
+            strokeWidth={2.5}
+            dot={false}
+            activeDot={{ r: 4 }}
+            connectNulls={false}
           />
-        </LineChart>
+
+          {/* Future — dashed green line */}
+          <Line
+            type="monotone"
+            dataKey="forecast"
+            name="Forecast AQI"
+            stroke="#059669"
+            strokeWidth={2.5}
+            strokeDasharray="6 4"
+            dot={{ r: 5, fill: "#059669", strokeWidth: 2, stroke: "#fff" }}
+            activeDot={{ r: 6 }}
+            connectNulls={false}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
 
       {/* AQI category legend */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: "0.74rem", color: "var(--muted)" }}>
         {[
-          { label: "Good",        color: "#22c55e", y: 0   },
-          { label: "Moderate",    color: "#eab308", y: 51  },
-          { label: "Sensitive",   color: "#f97316", y: 101 },
-          { label: "Unhealthy",   color: "#ef4444", y: 151 },
-          { label: "Very Unhealthy", color: "#a855f7", y: 201 },
-          { label: "Hazardous",   color: "#7f1d1d", y: 301 },
+          { label: "Good",           color: "#22c55e" },
+          { label: "Moderate",       color: "#eab308" },
+          { label: "Sensitive",      color: "#f97316" },
+          { label: "Unhealthy",      color: "#ef4444" },
+          { label: "Very Unhealthy", color: "#a855f7" },
+          { label: "Hazardous",      color: "#7f1d1d" },
         ].map((e) => (
           <span key={e.label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: e.color, display: "inline-block" }} />
@@ -168,10 +240,9 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
           </span>
         ))}
         <span style={{ marginLeft: "auto" }}>
-          {source === "live" ? "🟢 Live data" : "🟡 Historical"}
+          {source === "live" ? "🟢 Live data" : "🟡 Historical data"}
         </span>
       </div>
     </div>
   );
 }
-

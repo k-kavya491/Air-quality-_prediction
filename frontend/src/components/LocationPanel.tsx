@@ -75,7 +75,7 @@ export default function LocationPanel() {
 
       {location && (
         /* Side-by-side: info left, map right */
-        <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 20, alignItems: "start" }}>
+        <div className="location-mobile-grid" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 20, alignItems: "start" }}>
 
           {/* Left — coords + AQI */}
           <div>

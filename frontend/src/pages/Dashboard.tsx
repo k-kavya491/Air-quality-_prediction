@@ -188,7 +188,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Map + Pollutants ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 20 }}>
+      <div className="dashboard-row-2col" style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 20 }}>
 
         <SectionCard id="location" title="My Location" icon="📍" accent="#059669">
           <LocationPanel />
@@ -236,7 +236,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── Weather & Traffic ── */}
-      <div id="weather" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+      <div id="weather" className="dashboard-row-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
 
         <SectionCard title="Traffic" icon="🚗" accent="#059669">
           {envLoading && <p className="placeholder">Loading…</p>}

@@ -80,7 +80,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
       )}
 
       {/* Forecast cards — one per horizon */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: 12, marginBottom: 20 }}>
+      <div className="forecast-cards-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: 12, marginBottom: 20 }}>
         {data.forecasts.map((f: ForecastHorizon) => {
           const ha = f.health_advice;
           const pi = f.prediction_interval;

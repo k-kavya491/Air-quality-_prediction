@@ -205,7 +205,7 @@ export default function PersonalisedAdvisory({ aqi, cityLabel }: Props) {
           )}
 
           {/* Two-column: Travel + Activity */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <div className="advisory-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
 
             {/* Travel advice */}
             <div style={{

@@ -5,6 +5,7 @@ import { getHealth } from "./services/api";
 import { AppProvider } from "./services/appContext";
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
+import MobileNav from "./components/MobileNav";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -69,6 +70,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <Header status="" />
       <main className="main">{children}</main>
+      <MobileNav />
     </div>
   );
 }

@@ -605,14 +605,212 @@ table tr:hover td { background: var(--accent-light); }
   .pollutant-grid { grid-template-columns: repeat(2,1fr); }
 }
 
-@media (max-width: 720px) {
+/* ── Tablet (720px – 1024px) ──────────────────────────────────────────────*/
+@media (max-width: 1024px) and (min-width: 721px) {
   .app {
-    grid-template-columns: 1fr;
-    grid-template-rows: 56px 1fr;
-    grid-template-areas: "header" "main";
+    grid-template-columns: 200px minmax(0,1fr);
   }
-  .sidebar { display: none; }
-  .stats { grid-template-columns: repeat(2,1fr); }
+}
+
+/* ── Mobile (≤ 720px) ────────────────────────────────────────────────────*/
+@media (max-width: 720px) {
+
+  /* Layout — no sidebar, full width, padding for bottom nav */
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    grid-template-columns: unset;
+    grid-template-rows: unset;
+    grid-template-areas: unset;
+  }
+
+  .sidebar { display: none !important; }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding: 0 16px;
+  }
+
+  .header .brand { font-size: 16px; }
+
+  .main {
+    flex: 1;
+    padding: 14px 14px 80px 14px; /* 80px bottom padding for nav bar */
+    gap: 14px;
+  }
+
+  /* Stat cards — 2 per row on mobile */
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card { padding: 12px 14px; }
+  .stat-value { font-size: 22px; }
+  .stat-title { font-size: 10px; }
+  .stat-sub   { font-size: 11px; }
+
+  /* Cards — full width, less padding */
+  .card { padding: 14px 16px; }
+  .card h2 { font-size: 14px; }
+
+  /* Charts — single column */
+  .charts { grid-template-columns: 1fr; gap: 14px; }
+
+  /* Side-by-side grids → stack on mobile */
+  [style*="gridTemplateColumns: \"1fr 380px\""],
+  [style*="gridTemplateColumns: \"1fr 1fr\""],
+  [style*="grid-template-columns: 1fr 380px"],
+  [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Pollutant grid — 2 per row */
+  .pollutant-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .pollutant-cell { padding: 8px 10px; }
+  .pollutant-value { font-size: 16px; }
+
+  /* Tab bar — scrollable horizontal */
+  .tab-bar {
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 2px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink: 0; padding: 8px 14px; font-size: 12px; }
+
+  /* Alert inbox dropdown — full width on mobile */
+  .alert-inbox-dropdown {
+    right: -60px;
+    width: calc(100vw - 32px);
+  }
+
+  /* Section card action link — hide on small mobile */
+  .card-link { display: none; }
+
+  /* Toolbar — stack vertically */
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .toolbar-controls {
+    justify-content: space-between;
+  }
+
+  /* Auth pages */
+  .auth-page { padding: 20px 14px; align-items: flex-start; }
+  .auth-card { padding: 20px 18px; }
+  .auth-card h1 { font-size: 20px; }
+
+  /* Settings page — single column */
+  .settings-grid { grid-template-columns: 1fr !important; }
+
+  /* BarChart — allow scroll on mobile */
+  .bar-chart { min-height: 160px; }
+
+  /* Profile page — make forms full width */
+  .auth-submit { font-size: 14px; }
+
+  /* Page title */
+  .page-title { font-size: 20px; }
+  .subtitle { font-size: 12px; }
+
+  /* Table — allow horizontal scroll */
+  table { font-size: 12px; }
+  table th, table td { padding: 8px 10px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Select inputs */
+  .select { font-size: 13px; padding: 7px 10px; }
+
+  /* Buttons */
+  .btn { font-size: 13px; padding: 8px 14px; }
+  .btn-sm { font-size: 11px; padding: 4px 10px; }
+
+  /* Recharts — ensure chart doesn't overflow */
+  .recharts-responsive-container { max-width: 100%; }
+
+  /* Location panel — stack on mobile */
+  .location-mobile-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Forecast cards — 2 per row */
+  .forecast-cards-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* Advisory travel/activity — stack */
+  .advisory-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Settings 2-column → 1-column */
+  div[style*="gridTemplateColumns: \"1fr 1fr\""] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Mobile Bottom Navigation ────────────────────────────────────────────*/
+
+.mobile-nav {
+  display: none; /* hidden on desktop */
+}
+
+@media (max-width: 720px) {
+  .mobile-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 999;
+    background: var(--white);
+    border-top: 2px solid #064e3b;
+    box-shadow: 0 -2px 12px rgba(6,78,59,0.12);
+    height: 60px;
+  }
+
+  .mobile-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 8px 4px;
+    transition: color 0.15s, background 0.15s;
+    border-top: 2px solid transparent;
+  }
+
+  .mobile-nav-item:hover {
+    color: #059669;
+    background: var(--accent-light);
+  }
+
+  .mobile-nav-active {
+    color: #059669 !important;
+    border-top-color: #059669;
+    background: var(--accent-light);
+    font-weight: 700;
+  }
+
+  .mobile-nav-icon { font-size: 20px; line-height: 1; }
+  .mobile-nav-label { font-size: 10px; }
 }
 
 /* ── Auth pages ───────────────────────────────────────────────────────────*/
@@ -926,3 +1124,36 @@ table tr { transition: background 0.15s; }
 
 /* Fix forecast card values in dark mode — keep health colours visible */
 [data-theme="dark"] .stat-value { color: #e2e8f0; }
+
+/* Mobile grid fixes for Dashboard rows */
+@media (max-width: 720px) {
+  .dashboard-row-2col {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile header adjustments */
+@media (max-width: 720px) {
+  .header-username { display: none; }
+  .header-logout span { display: none; }
+  .header-logout { padding: 5px 8px !important; font-size: 11px !important; }
+  .avatar { width: 30px; height: 30px; font-size: 12px; }
+
+  /* Alert inbox dropdown full width on mobile */
+  .alert-inbox-dropdown {
+    position: fixed !important;
+    top: 60px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+  }
+
+  /* Page title smaller */
+  .page-title { font-size: 18px; }
+
+  /* Milestone3 stat cards */
+  .m3-stats .stat-value { font-size: 20px; }
+
+  /* Charts height reduce on mobile */
+  .recharts-wrapper { font-size: 10px; }
+}

@@ -122,7 +122,7 @@ export default function AlertInbox() {
 
       {/* Dropdown */}
       {open && (
-        <div style={{
+        <div className="alert-inbox-dropdown" style={{
           position: "absolute", top: "calc(100% + 8px)", right: 0,
           width: 360, maxHeight: 480, overflowY: "auto",
           background: "var(--white)", border: "1.5px solid #064e3b",

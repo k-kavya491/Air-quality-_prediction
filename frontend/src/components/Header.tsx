@@ -38,7 +38,7 @@ export default function Header({ status: _ }: HeaderProps) {
       {/* Right side */}
       <div className="header-right">
         {userName && (
-          <span style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{userName}</span>
+          <span className="header-username" style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{userName}</span>
         )}
 
         {/* Alert inbox bell */}
@@ -52,6 +52,7 @@ export default function Header({ status: _ }: HeaderProps) {
 
         <button
           onClick={handleLogout}
+          className="header-logout"
           style={{
             background: "transparent",
             border: "1px solid rgba(255,255,255,0.3)",

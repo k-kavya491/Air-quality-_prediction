@@ -80,7 +80,7 @@ export default function Settings() {
       )}
 
       {/* Two-column: Display + Location */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+      <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
 
         {/* Display & Measurement */}
         <div style={card}>

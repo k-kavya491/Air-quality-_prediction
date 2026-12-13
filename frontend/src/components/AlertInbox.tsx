@@ -34,7 +34,7 @@ export default function AlertInbox() {
   const dropdownRef           = useRef<HTMLDivElement>(null);
   const userId = sessionStorage.getItem("airsenseUserId");
 
-  // Poll inbox every 30 seconds
+  // Poll inbox every 30 seconds + immediately on alert trigger
   useEffect(() => {
     if (!userId) return;
     const uid = Number(userId);
@@ -51,7 +51,14 @@ export default function AlertInbox() {
 
     poll(); // immediate on mount
     const id = setInterval(poll, 30_000);
-    return () => clearInterval(id);
+
+    // Listen for immediate trigger from AlertPanel
+    window.addEventListener("aqi-alert-triggered", poll);
+
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("aqi-alert-triggered", poll);
+    };
   }, [userId]);
 
   // Close dropdown on outside click

@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState, useCallback } from "react";
-import { checkAqiAlert, saveFCMToken, getUser } from "../services/api";
+import { checkAqiAlert, saveFCMToken, getUser, getAlertInbox } from "../services/api";
 import type { AlertCheckResponse } from "../services/api";
 import { initFCM, onFCMMessage, fcmIsConfigured } from "../services/firebase";
 
@@ -73,7 +73,13 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
     setLoading(true);
     setError(null);
     checkAqiAlert({ lat, lon, user_id: userId ?? undefined })
-      .then((res) => setAlert(res.data))
+      .then((res) => {
+        setAlert(res.data);
+        // If alert triggered, force a window event so AlertInbox re-polls immediately
+        if (res.data.alert_triggered) {
+          window.dispatchEvent(new CustomEvent("aqi-alert-triggered"));
+        }
+      })
       .catch(() => setError("Could not check air quality alert."))
       .finally(() => setLoading(false));
   }, [lat, lon, userId]);

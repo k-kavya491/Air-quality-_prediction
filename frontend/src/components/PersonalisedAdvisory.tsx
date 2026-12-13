@@ -189,15 +189,18 @@ export default function PersonalisedAdvisory({ aqi, cityLabel }: Props) {
       {advisory && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
 
-          {/* Sensitive group alert */}
+          {/* Sensitive group info banner — styled as info, not error */}
           {advisory.sensitive_advice && (
             <div style={{
-              padding: "10px 14px", borderRadius: 8,
-              background: advisory.alert_triggered ? "rgba(239,68,68,0.08)" : "rgba(34,197,94,0.08)",
-              border: `1px solid ${advisory.alert_triggered ? "#ef4444" : "#22c55e"}`,
+              padding: "10px 14px", borderRadius: 8, marginBottom: 16,
+              background: advisory.alert_triggered
+                ? "rgba(249,115,22,0.08)"   // orange tint for warning
+                : "rgba(5,150,105,0.08)",    // green tint for all clear
+              border: `1px solid ${advisory.alert_triggered ? "#f97316" : "#059669"}`,
               fontSize: 13,
+              color: "var(--text)",
             }}>
-              {advisory.sensitive_advice}
+              {advisory.alert_triggered ? "⚠️" : "✅"} {advisory.sensitive_advice}
             </div>
           )}
 

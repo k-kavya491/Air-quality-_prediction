@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getUser } from "../services/api";
+import AlertInbox from "./AlertInbox";
 
 interface HeaderProps {
   status: string;
@@ -39,6 +40,9 @@ export default function Header({ status: _ }: HeaderProps) {
         {userName && (
           <span style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{userName}</span>
         )}
+
+        {/* Alert inbox bell */}
+        <AlertInbox />
 
         <Link to="/profile" style={{ textDecoration: "none" }}>
           <div className="avatar" title={userName ?? "Profile"}>

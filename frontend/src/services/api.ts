@@ -433,6 +433,15 @@ export const checkAqiAlert = (payload: AlertCheckRequest) =>
 export const saveFCMToken = (payload: FCMTokenRequest) =>
   api.post("/alerts/fcm-token", payload);
 
+export const getAlertInbox = (userId: number, unreadOnly = false) =>
+  api.get(`/alerts/inbox/${userId}`, { params: { unread_only: unreadOnly } });
+
+export const markAlertsRead = (userId: number, alertIds: string[]) =>
+  api.post("/alerts/mark-read", { user_id: userId, alert_ids: alertIds });
+
+export const clearAlertInbox = (userId: number) =>
+  api.delete(`/alerts/inbox/${userId}`);
+
 // ── Milestone 3: Trends ───────────────────────────────────────────────────
 
 export interface TrendPoint {

@@ -199,30 +199,26 @@ export default function AlertPanel({ lat, lon, userId, cityLabel }: AlertPanelPr
       )}
 
       {/* FCM notification status */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontSize: 12, marginTop: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontSize: 12, marginTop: 12, padding: "10px 14px", background: "var(--bg)", borderRadius: 8, border: "1px solid var(--border)" }}>
+        <div>
+          <span style={{ fontWeight: 600, color: "var(--text)" }}>🔔 In-app alerts:</span>
+          <span style={{ color: "var(--muted)", marginLeft: 6 }}>Automatic — check the bell icon in the header</span>
+        </div>
+
         {/* Push notification button */}
         {notifPermission !== "granted" ? (
-          <button
-            className="btn btn-sm"
-            onClick={requestPushPermission}
-            style={{ background: "#059669" }}
-          >
-            🔔 Enable Push Notifications
+          <button className="btn btn-sm" onClick={requestPushPermission} style={{ background: "#059669" }}>
+            Enable Browser Notifications
           </button>
         ) : (
-          <span style={{ color: "#22c55e", fontWeight: 600 }}>🔔 Push notifications enabled</span>
+          <span style={{ color: "#22c55e", fontWeight: 600 }}>✅ Browser notifications enabled</span>
         )}
 
         {/* Email display */}
         {userEmail && (
           <span style={{ color: "var(--muted)" }}>
-            📧 Alerts sent to: <strong style={{ color: "var(--text)" }}>{userEmail}</strong>
-          </span>
-        )}
-
-        {notifPermission === "denied" && (
-          <span style={{ color: "#ef4444" }}>
-            🔕 Notifications blocked — allow in browser settings (🔒 icon in address bar)
+            📧 <strong style={{ color: "var(--text)" }}>{userEmail}</strong>
+            <span style={{ color: "var(--muted)", marginLeft: 4 }}>(configure SMTP in Settings for email alerts)</span>
           </span>
         )}
       </div>

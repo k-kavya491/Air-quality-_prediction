@@ -191,6 +191,11 @@ def get_live_forecast_window(city_key: str) -> dict | None:
     Public API: return a dict with keys ``window`` (24-row DataFrame with
     model features + hour column) and ``last_observation`` (UTC datetime),
     or None if live data is insufficient.
+
+    Strategy:
+    1. Try to find a full 24-consecutive-hour window from InfluxDB.
+    2. If not enough live hours, pad the beginning with the latest CSV data
+       so the window is always current (ends at the most recent live reading).
     """
     try:
         raw = _query_city_readings(city_key)
@@ -203,22 +208,75 @@ def get_live_forecast_window(city_key: str) -> dict | None:
         return None
 
     hourly = _pivot_and_convert(raw)
-    window = _find_valid_window(hourly)
+    hourly = hourly.sort_values("hour").reset_index(drop=True)
 
-    if window is None:
-        logger.info(
-            "No valid 24-hour live window for %s (%d hourly rows available)",
-            city_key,
-            len(hourly),
-        )
+    # Check if all model features present
+    missing = [f for f in MODEL_FEATURES if f not in hourly.columns]
+    if missing:
+        logger.info("Missing features in live data for %s: %s", city_key, missing)
         return None
 
-    last_obs = window["hour"].iloc[-1]
-    # Ensure timezone-aware
-    if last_obs.tzinfo is None:
-        last_obs = last_obs.replace(tzinfo=timezone.utc)
+    # Try a full 24h consecutive window first
+    window = _find_valid_window(hourly)
+    if window is not None:
+        last_obs = window["hour"].iloc[-1]
+        if last_obs.tzinfo is None:
+            last_obs = last_obs.replace(tzinfo=timezone.utc)
+        return {"window": window, "last_observation": last_obs}
 
-    return {
-        "window": window,
-        "last_observation": last_obs,
-    }
+    # ── Hybrid: pad with latest CSV data ──────────────────────────────────
+    # Only proceed if we have at least 3 hours of valid live data
+    live_valid = hourly.dropna(subset=MODEL_FEATURES)
+    if len(live_valid) < 3:
+        logger.info("Only %d valid live hours for %s — not enough to hybrid", len(live_valid), city_key)
+        return None
+
+    try:
+        from pathlib import Path
+        import pandas as pd_csv
+        import numpy as np_hyb
+        BASE = Path(__file__).resolve().parent.parent
+        csv_path = BASE / "data" / "processed" / f"{city_key}_model_dataset.csv"
+        if not csv_path.exists():
+            return None
+
+        csv_df = pd_csv.read_csv(csv_path)
+        csv_df["timestamp"] = pd_csv.to_datetime(csv_df["timestamp"], utc=True, errors="coerce")
+        csv_df = csv_df.dropna(subset=["timestamp"] + MODEL_FEATURES)
+        csv_df = csv_df.sort_values("timestamp")
+        csv_df["hour"] = csv_df["timestamp"].dt.floor("h")
+
+        # We need LOOKBACK_HOURS total — use live for the most recent n hours,
+        # CSV for the remaining (LOOKBACK_HOURS - n) hours before that
+        n_live = min(len(live_valid), LOOKBACK_HOURS)
+        n_csv  = LOOKBACK_HOURS - n_live
+
+        live_tail  = live_valid.tail(n_live)[["hour"] + MODEL_FEATURES].copy()
+        live_start = live_tail["hour"].iloc[0]
+
+        # CSV rows just before the live window starts
+        csv_before = csv_df[csv_df["hour"] < live_start][["hour"] + MODEL_FEATURES].copy()
+        csv_before = csv_before.tail(n_csv)
+
+        if len(csv_before) < n_csv:
+            logger.info("Not enough CSV data to pad for %s", city_key)
+            return None
+
+        combined = pd_csv.concat([csv_before, live_tail], ignore_index=True)
+        combined = combined.sort_values("hour").reset_index(drop=True)
+
+        # Validate the combined window
+        values = combined[MODEL_FEATURES].to_numpy(dtype=float)
+        if not np_hyb.isfinite(values).all():
+            return None
+
+        last_obs = combined["hour"].iloc[-1]
+        if hasattr(last_obs, "tzinfo") and last_obs.tzinfo is None:
+            last_obs = last_obs.replace(tzinfo=timezone.utc)
+
+        logger.info("Hybrid window built for %s: %d CSV + %d live rows", city_key, n_csv, n_live)
+        return {"window": combined, "last_observation": last_obs}
+
+    except Exception as exc:
+        logger.warning("Hybrid window failed for %s: %s", city_key, exc)
+        return None

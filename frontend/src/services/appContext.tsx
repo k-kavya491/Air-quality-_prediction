@@ -11,6 +11,8 @@ interface AppContextType {
   setSelectedCity: (city: string) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
 }
 
 const AppContext = createContext<AppContextType>({
@@ -18,12 +20,15 @@ const AppContext = createContext<AppContextType>({
   setSelectedCity: () => {},
   darkMode: false,
   toggleDarkMode: () => {},
+  activeTab: "overview",
+  setActiveTab: () => {},
 });
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const settings = loadSettings();
   const [selectedCity, setSelectedCityState] = useState(settings.defaultCity);
   const [darkMode, setDarkMode] = useState(settings.darkMode);
+  const [activeTab, setActiveTab] = useState("overview");
 
   // Apply dark mode on mount
   useEffect(() => {
@@ -48,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AppContext.Provider value={{ selectedCity, setSelectedCity, darkMode, toggleDarkMode }}>
+    <AppContext.Provider value={{ selectedCity, setSelectedCity, darkMode, toggleDarkMode, activeTab, setActiveTab }}>
       {children}
     </AppContext.Provider>
   );

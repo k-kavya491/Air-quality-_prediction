@@ -35,7 +35,6 @@ export default function Settings() {
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
   const [cities, setCities] = useState<City[]>([]);
   const [saved, setSaved] = useState(false);
-  const [testEmailStatus, setTestEmailStatus] = useState<"idle"|"sending"|"sent"|"failed">("idle");
 
   useEffect(() => {
     getCities().then((r) => setCities(r.data)).catch(() => {});
@@ -50,24 +49,6 @@ export default function Settings() {
       setTimeout(() => setSaved(false), 2000);
       return next;
     });
-  }
-
-  async function sendTestEmail() {
-    const userId = sessionStorage.getItem("airsenseUserId");
-    if (!userId) return;
-    setTestEmailStatus("sending");
-    try {
-      const res = await fetch(`http://localhost:8000/api/alerts/check`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lat: 17.6868, lon: 83.2185, user_id: Number(userId) }),
-      });
-      if (res.ok) setTestEmailStatus("sent");
-      else setTestEmailStatus("failed");
-    } catch {
-      setTestEmailStatus("failed");
-    }
-    setTimeout(() => setTestEmailStatus("idle"), 4000);
   }
 
   const card = {
@@ -179,52 +160,6 @@ export default function Settings() {
               <option value={600}>Every 10 min</option>
             </select>
           </div>
-        </div>
-      </div>
-
-      {/* Email Notifications */}
-      <div style={card}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-          <span style={{ fontSize: 20 }}>📧</span>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Email Alert Notifications</h2>
-        </div>
-        <p style={{ margin: "0 0 16px", fontSize: 12, color: "var(--muted)" }}>
-          Get an email when AQI exceeds your personal threshold. Enable in <strong>My Profile → Notification Preferences → Email notifications</strong>.
-        </p>
-
-        {/* Setup instructions */}
-        <div style={{ background: "var(--bg)", borderRadius: 8, padding: "14px 16px", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontWeight: 600, fontSize: 13, color: "var(--text)", marginBottom: 8 }}>⚙️ Setup Email (backend/.env)</div>
-          <div style={{ fontFamily: "monospace", fontSize: 12, color: "var(--muted)", lineHeight: 1.9 }}>
-            <div>SMTP_HOST=smtp.gmail.com</div>
-            <div>SMTP_PORT=587</div>
-            <div style={{ color: "#059669" }}>SMTP_USER=<span style={{ color: "var(--text)" }}>your.gmail@gmail.com</span></div>
-            <div style={{ color: "#059669" }}>SMTP_PASSWORD=<span style={{ color: "var(--text)" }}>your-app-password</span></div>
-            <div>ALERT_FROM_EMAIL=noreply@airsense.app</div>
-          </div>
-          <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--muted)" }}>
-            Use a <strong>Gmail App Password</strong> (not your main password).{" "}
-            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{ color: "#059669" }}>
-              Create one here →
-            </a>
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <button
-            className="btn btn-sm"
-            onClick={sendTestEmail}
-            disabled={testEmailStatus === "sending"}
-            style={{ background: "#059669", minWidth: 160 }}
-          >
-            {testEmailStatus === "idle"    && "📧 Send Test Alert Email"}
-            {testEmailStatus === "sending" && "⏳ Sending…"}
-            {testEmailStatus === "sent"    && "✅ Email sent!"}
-            {testEmailStatus === "failed"  && "❌ Failed — check SMTP config"}
-          </button>
-          <span style={{ fontSize: 12, color: "var(--muted)" }}>
-            Sends a test alert to your registered email address
-          </span>
         </div>
       </div>
 

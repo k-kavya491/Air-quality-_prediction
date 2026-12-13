@@ -78,13 +78,12 @@ const TABS: { key: Tab; label: string; icon: string }[] = [
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export default function Milestone3() {
-  const { selectedCity: contextCity, setSelectedCity } = useAppContext();
+  const { selectedCity: contextCity, setSelectedCity, activeTab, setActiveTab } = useAppContext();
   const [cities, setCities] = useState<City[]>([]);
   const city = contextCity;
   const setCity = setSelectedCity;
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [trendHours, setTrendHours] = useState(24);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -163,14 +162,14 @@ export default function Milestone3() {
             title="Active Alerts"
             value={stats.alerts_now}
             sub={`${stats.alerts_now} station${stats.alerts_now !== 1 ? "s" : ""} above threshold`}
-            accent={stats.alerts_now > 0 ? "#dc2626" : "#22c55e"}
+            accent={stats.alerts_now > 0 ? "#ef4444" : "#6b7280"}
           />
           <StatCard
             icon="📡"
             title="Stations Reporting"
             value={stats.active_stations}
             sub={`in ${data?.city_label ?? city}`}
-            accent="#059669"
+            accent={colorFor(stats.avg_category)}
           />
         </div>
       )}

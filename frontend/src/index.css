@@ -923,3 +923,6 @@ table tr { transition: background 0.15s; }
 
 /* Alert banner slide */
 .error-box { animation: fadeIn 0.25s ease both; }
+
+/* Fix forecast card values in dark mode — keep health colours visible */
+[data-theme="dark"] .stat-value { color: #e2e8f0; }

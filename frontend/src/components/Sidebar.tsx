@@ -8,7 +8,7 @@ function scrollTo(id: string) {
 
 export default function Sidebar() {
   const location = useLocation();
-  const { darkMode, toggleDarkMode } = useAppContext();
+  const { darkMode, toggleDarkMode, activeTab } = useAppContext();
 
   const isM3       = location.pathname === "/alerts-forecast";
   const isDash     = location.pathname === "/";
@@ -22,24 +22,38 @@ export default function Sidebar() {
   });
 
   const dashLinks = [
-    { id: "stations",     icon: "📊", label: "Air Quality" },
-    { id: "weather",      icon: "🌤️", label: "Weather & Traffic" },
-    { id: "pollutants",   icon: "🧪", label: "Pollution Levels" },
-    { id: "location",     icon: "📍", label: "My Location" },
+    { id: "stations",   icon: "📊", label: "Air Quality" },
+    { id: "weather",    icon: "🌤️", label: "Weather & Traffic" },
+    { id: "pollutants", icon: "🧪", label: "Pollution Levels" },
+    { id: "location",   icon: "📍", label: "My Location" },
   ];
 
-  const m3Links = [
-    { id: "m3-advisory",  icon: "🩺", label: "Health Advisory" },
-    { id: "m3-alerts",    icon: "🚨", label: "Live Alerts" },
-    { id: "trend",        icon: "📈", label: "AQI History & Forecast" },
-    { id: "m3-routes",    icon: "🛣️", label: "Route Planner" },
-    { id: "m3-forecast",  icon: "🔮", label: "Forecast" },
-  ];
+  // Show different links based on active tab in Alerts & Forecast
+  const m3TabLinks: Record<string, { id: string; icon: string; label: string }[]> = {
+    overview: [
+      { id: "trend",   icon: "📈", label: "AQI History & Forecast" },
+      { id: "m3-map",  icon: "🗺️", label: "Air Quality Map" },
+    ],
+    alerts: [
+      { id: "m3-advisory", icon: "🩺", label: "Health Advisory" },
+      { id: "m3-alerts",   icon: "🚨", label: "Live Alerts" },
+    ],
+    routes: [
+      { id: "m3-routes", icon: "🛣️", label: "Route Planner" },
+    ],
+    forecast: [
+      { id: "m3-forecast",       icon: "🔮", label: "1–24h Forecast" },
+      { id: "m3-forecast-trend", icon: "📈", label: "AQI History & Forecast" },
+    ],
+  };
 
-  const activeLinks = isDash ? dashLinks : isM3 ? m3Links : [];
+  const activeLinks = isDash
+    ? dashLinks
+    : isM3
+    ? (m3TabLinks[activeTab] ?? m3TabLinks["overview"])
+    : [];
 
-  const navLinkClass = (active: boolean) =>
-    `nav-link${active ? " active" : ""}`;
+  const navLinkClass = (active: boolean) => `nav-link${active ? " active" : ""}`;
 
   return (
     <aside className="sidebar">

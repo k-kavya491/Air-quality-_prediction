@@ -31,7 +31,7 @@ export default function Sidebar() {
   const m3Links = [
     { id: "m3-advisory",  icon: "🩺", label: "Health Advisory" },
     { id: "m3-alerts",    icon: "🚨", label: "Live Alerts" },
-    { id: "trend",        icon: "📈", label: "AQI Trend" },
+    { id: "trend",        icon: "📈", label: "AQI History & Forecast" },
     { id: "m3-routes",    icon: "🛣️", label: "Route Planner" },
     { id: "m3-forecast",  icon: "🔮", label: "Forecast" },
   ];

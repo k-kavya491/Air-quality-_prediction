@@ -205,7 +205,7 @@ export default function Milestone3() {
       {activeTab === "overview" && (
         <>
           {/* AQI Trend Chart */}
-          <SectionCard id="trend" title="AQI Trend" icon="📈" accent="#059669">
+          <SectionCard id="trend" title="AQI History & Forecast" icon="📈" accent="#059669">
             <p className="subtitle">Historical air quality readings for {data?.city_label ?? city}</p>
             <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
               {[
@@ -317,7 +317,7 @@ export default function Milestone3() {
             <PredictionsTable city={city} />
           </SectionCard>
 
-          <SectionCard id="m3-forecast-trend" title="Recent AQI Trend" icon="📈" accent="#059669"
+          <SectionCard id="m3-forecast-trend" title="AQI History & Forecast" icon="📈" accent="#059669"
             action={
               <div style={{ display: "flex", gap: 6 }}>
                 {[

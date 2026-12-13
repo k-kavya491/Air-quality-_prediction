@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react";
 import {
   ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ReferenceLine, ResponsiveContainer, Legend, ReferenceLine as RefLine,
+  ReferenceLine, ResponsiveContainer, ReferenceLine as RefLine,
 } from "recharts";
 import { getCityTrend, getCityForecast } from "../services/api";
 
@@ -148,9 +148,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
           Past AQI (recorded)
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ display: "inline-block", width: 24, height: 2, background: "#059669",
-            borderTop: "2px dashed #059669", background: "none" } as React.CSSProperties} />
-          <span style={{ borderTop: "2px dashed #059669", width: 24, display: "inline-block" }} />
+          <span style={{ display: "inline-block", width: 24, borderTop: "2px dashed #059669" }} />
           Forecast (predicted)
         </span>
         {nowLabel && (
@@ -171,13 +169,14 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
           <ReferenceLine y={200} stroke="#ef4444" strokeDasharray="4 3" strokeOpacity={0.5} />
           <ReferenceLine y={300} stroke="#a855f7" strokeDasharray="4 3" strokeOpacity={0.5} />
 
-          {/* "Now" vertical line */}
-          {nowLabel && (
+          {/* "Now" vertical line — only works if past/forecast share axis */}
+          {nowLabel && chartData.some(d => d.isForecast) && (
             <RefLine
               x={nowLabel}
               stroke="#059669"
-              strokeWidth={2}
-              label={{ value: "Now", position: "insideTopRight", fontSize: 11, fill: "#059669" }}
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
+              label={{ value: "Now ▶", position: "insideTopRight", fontSize: 10, fill: "#059669" }}
             />
           )}
 

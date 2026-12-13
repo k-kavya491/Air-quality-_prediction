@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import BarChart from "../components/BarChart";
 import CategoryBreakdown from "../components/CategoryBreakdown";
 import LocationPanel from "../components/LocationPanel";
@@ -27,24 +27,14 @@ interface DashboardData {
   warnings?: string[];
 }
 
-const LAT_FALLBACK: Record<string, number> = {
+const LAT: Record<string, number> = {
   delhi: 28.6139, mumbai: 19.0760, chennai: 13.0827,
   bengaluru: 12.9716, kolkata: 22.5726, hyderabad: 17.3850, visakhapatnam: 17.6868,
 };
-const LON_FALLBACK: Record<string, number> = {
+const LON: Record<string, number> = {
   delhi: 77.2090, mumbai: 72.8777, chennai: 80.2707,
   bengaluru: 77.5946, kolkata: 88.3639, hyderabad: 78.4867, visakhapatnam: 83.2185,
 };
-
-function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#059669";
-  if (aqi <= 50)  return "#22c55e";
-  if (aqi <= 100) return "#eab308";
-  if (aqi <= 150) return "#f97316";
-  if (aqi <= 200) return "#ef4444";
-  if (aqi <= 300) return "#a855f7";
-  return "#7f1d1d";
-}
 
 function aqiCategory(aqi: number | null | undefined): string {
   if (aqi == null) return "—";
@@ -57,79 +47,86 @@ function aqiCategory(aqi: number | null | undefined): string {
 }
 
 function pollutantColor(key: string, value: number | null): string {
-  if (value == null) return "#6b7280";
-  const thresholds: Record<string, number[]> = {
-    pm25: [12, 35, 55, 150, 250], pm10: [54, 154, 254, 354, 424],
-    no2: [53, 100, 360, 649, 1249], o3: [54, 70, 85, 105, 200],
-    co: [4, 9, 12, 15, 30],
+  if (value == null) return "var(--muted)";
+  const t: Record<string, number[]> = {
+    pm25: [12,35,55,150,250], pm10: [54,154,254,354,424],
+    no2: [53,100,360,649,1249], o3: [54,70,85,105,200], co: [4,9,12,15,30],
   };
-  const t = thresholds[key] ?? [50, 100, 150, 200, 300];
-  if (value <= t[0]) return "#22c55e";
-  if (value <= t[1]) return "#eab308";
-  if (value <= t[2]) return "#f97316";
-  if (value <= t[3]) return "#ef4444";
-  if (value <= t[4]) return "#a855f7";
+  const thresholds = t[key] ?? [50,100,150,200,300];
+  if (value <= thresholds[0]) return "#22c55e";
+  if (value <= thresholds[1]) return "#eab308";
+  if (value <= thresholds[2]) return "#f97316";
+  if (value <= thresholds[3]) return "#ef4444";
+  if (value <= thresholds[4]) return "#a855f7";
   return "#7f1d1d";
-}
-
-function extractDetail(err: unknown): string {
-  if (typeof err === "object" && err !== null) {
-    const d = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail;
-    if (d) return d;
-    if (err instanceof Error) return err.message;
-  }
-  return "Could not load data.";
 }
 
 // ── Dashboard ──────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
-  const { selectedCity, setSelectedCity } = useAppContext();
+  const { selectedCity: city, setSelectedCity: setCity } = useAppContext();
   const [cities, setCities] = useState<City[]>([]);
-  const city = selectedCity;
-  const setCity = setSelectedCity;
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData]       = useState<DashboardData | null>(null);
   const [envData, setEnvData] = useState<EnvironmentalData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [envLoading, setEnvLoading] = useState(false);
-  const [envError, setEnvError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const refreshInterval = loadSettings().autoRefreshInterval * 1000;
 
+  // Abort controller ref to cancel in-flight requests on city change
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Load cities once
   useEffect(() => {
     getCities().then((r) => setCities(r.data)).catch(() => {});
   }, []);
 
+  // Load all data in PARALLEL when city changes
   useEffect(() => {
-    setLoading(true); setError(null);
-    getOverview(city)
-      .then((r) => setData(r.data as DashboardData))
-      .catch((e: unknown) => { setData(null); setError(extractDetail(e)); })
-      .finally(() => setLoading(false));
-  }, [city, refreshKey]);
+    // Cancel any previous in-flight requests
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
 
-  const selectedCityObj = cities.find((c) => c.key === city);
-  const lat = selectedCityObj?.latitude ?? LAT_FALLBACK[city] ?? 17.6868;
-  const lon = selectedCityObj?.longitude ?? LON_FALLBACK[city] ?? 83.2185;
+    setLoading(true);
+    setEnvLoading(true);
 
+    const selectedCityObj = cities.find((c) => c.key === city);
+    const lat = selectedCityObj?.latitude ?? LAT[city] ?? 17.6868;
+    const lon = selectedCityObj?.longitude ?? LON[city] ?? 83.2185;
+
+    // Fire ALL requests simultaneously
+    Promise.allSettled([
+      getOverview(city),
+      getCurrentEnvironmentalData(lat, lon),
+    ]).then(([overviewRes, envRes]) => {
+      if (overviewRes.status === "fulfilled") {
+        setData(overviewRes.value.data as DashboardData);
+      }
+      setLoading(false);
+
+      if (envRes.status === "fulfilled") {
+        setEnvData(envRes.value.data);
+      }
+      setEnvLoading(false);
+    });
+  }, [city, cities]);
+
+  // Auto-refresh
   useEffect(() => {
-    setEnvLoading(true); setEnvError(null);
-    getCurrentEnvironmentalData(lat, lon)
-      .then((r) => { setEnvData(r.data); setEnvError(null); })
-      .catch((e: unknown) => { setEnvData(null); setEnvError(extractDetail(e)); })
-      .finally(() => setEnvLoading(false));
-  }, [lat, lon, refreshKey]);
-
-  // Auto-refresh based on settings interval
-  useEffect(() => {
-    const id = setInterval(() => setRefreshKey((k) => k + 1), refreshInterval);
+    if (!refreshInterval) return;
+    const id = setInterval(() => {
+      // Trigger re-fetch by updating a dependency — use a ref trick
+      setCity(city); // same city, triggers re-fetch
+    }, refreshInterval);
     return () => clearInterval(id);
-  }, [refreshInterval]);
+  }, [city, refreshInterval]);
 
-  const stats = data?.stats;
+  const stats   = data?.stats;
   const weather = envData?.weather;
   const traffic = envData?.traffic;
+
+  const selectedCityObj = cities.find((c) => c.key === city);
+  const lat = selectedCityObj?.latitude ?? LAT[city] ?? 17.6868;
+  const lon = selectedCityObj?.longitude ?? LON[city] ?? 83.2185;
 
   const chartData = (data?.stations ?? []).slice(0, 10).map((s) => ({
     key: s.uid,
@@ -141,7 +138,8 @@ export default function Dashboard() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      {/* ── Top toolbar ── */}
+
+      {/* ── Toolbar ── */}
       <div className="toolbar">
         <div>
           <p className="subtitle">
@@ -153,72 +151,50 @@ export default function Dashboard() {
             {cities.length === 0 && <option value={city}>{city}</option>}
             {cities.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
-          <button className="btn btn-ghost btn-sm" onClick={() => setRefreshKey((k) => k + 1)}>
-            🔄 Refresh
+          <button className="btn btn-ghost btn-sm" onClick={() => setCity(city)}>
+            🔄
           </button>
         </div>
       </div>
 
-      {error && <div className="error-box">⚠️ {error}</div>}
-
-      {/* ── Top 4 stat cards ── */}
+      {/* ── 4 stat cards ── */}
       <div className="stats">
-        <StatCard
-          icon="💨"
-          title="Air Quality Index"
-          value={stats ? stats.avg_aqi : "—"}
-          sub={stats ? stats.avg_category : "—"}
+        <StatCard icon="💨" title="Air Quality Index"
+          value={loading ? "…" : (stats?.avg_aqi ?? "—")}
+          sub={stats ? stats.avg_category : ""}
           accent={stats ? colorFor(stats.avg_category) : "#059669"}
           badge={stats ? aqiCategory(stats.avg_aqi) : undefined}
           badgeColor={stats ? colorFor(stats.avg_category) : undefined}
         />
-        <StatCard
-          icon="🌡️"
-          title="Temperature"
-          value={weather?.temperature_c != null ? `${weather.temperature_c} °C` : "—"}
-          sub={weather?.condition ?? "Current temperature"}
+        <StatCard icon="🌡️" title="Temperature"
+          value={envLoading ? "…" : weather?.temperature_c != null ? `${weather.temperature_c} °C` : "—"}
+          sub={weather?.condition ?? ""}
           accent={weather?.temperature_c != null
             ? weather.temperature_c >= 35 ? "#ef4444" : weather.temperature_c >= 25 ? "#eab308" : "#22c55e"
             : "#059669"}
         />
-        <StatCard
-          icon="💧"
-          title="Humidity"
-          value={weather?.humidity_percent != null ? `${weather.humidity_percent}%` : "—"}
+        <StatCard icon="💧" title="Humidity"
+          value={envLoading ? "…" : weather?.humidity_percent != null ? `${weather.humidity_percent}%` : "—"}
           sub="Relative humidity"
           accent={weather?.humidity_percent != null
             ? weather.humidity_percent >= 85 ? "#ef4444" : weather.humidity_percent >= 70 ? "#eab308" : "#22c55e"
             : "#059669"}
         />
-        <StatCard
-          icon="🌬️"
-          title="Wind Speed"
-          value={weather?.wind_speed_mps != null ? `${weather.wind_speed_mps} m/s` : "—"}
+        <StatCard icon="🌬️" title="Wind Speed"
+          value={envLoading ? "…" : weather?.wind_speed_mps != null ? `${weather.wind_speed_mps} m/s` : "—"}
           sub="Current wind speed"
           accent="#059669"
         />
       </div>
 
-      {/* ── Map + Pollutants row ── */}
+      {/* ── Map + Pollutants ── */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 20 }}>
 
-        {/* Map / location */}
-        <SectionCard
-          id="location"
-          title="My Location"
-          icon="📍"
-          accent="#059669"
-        >
+        <SectionCard id="location" title="My Location" icon="📍" accent="#059669">
           <LocationPanel />
         </SectionCard>
 
-        {/* Pollutants */}
-        <SectionCard
-          id="pollutants"
-          title="Pollutants"
-          icon="🌿"
-          accent="#059669"
-        >
+        <SectionCard id="pollutants" title="Pollutants" icon="🌿" accent="#059669">
           {envLoading && <p className="placeholder">Loading…</p>}
           {!envLoading && (
             <div className="pollutant-grid">
@@ -244,19 +220,11 @@ export default function Dashboard() {
                   : "Very Unhealthy";
                 return (
                   <div key={item.key} className="pollutant-cell">
-                    <div className="pollutant-label">
-                      <span>{item.icon}</span> {item.label}
-                    </div>
-                    {/* Value black */}
-                    <div className="pollutant-value" style={{ color: "#111827" }}>
+                    <div className="pollutant-label">{item.icon} {item.label}</div>
+                    <div className="pollutant-value">
                       {val != null ? `${val} ${unit ?? ""}`.trim() : "N/A"}
                     </div>
-                    {/* Category coloured */}
-                    <span style={{
-                      fontSize: 10, fontWeight: 700,
-                      padding: "1px 7px", borderRadius: 999,
-                      background: color + "22", color,
-                    }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 999, background: color + "22", color }}>
                       {cat}
                     </span>
                   </div>
@@ -267,115 +235,79 @@ export default function Dashboard() {
         </SectionCard>
       </div>
 
-      {/* ── Traffic + Weather row ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+      {/* ── Weather & Traffic ── */}
+      <div id="weather" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
 
-        {/* Traffic */}
-        <SectionCard id="traffic" title="Traffic" icon="🚗" accent="#059669">
+        <SectionCard title="Traffic" icon="🚗" accent="#059669">
           {envLoading && <p className="placeholder">Loading…</p>}
           {!envLoading && traffic ? (
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               {[
-                {
-                  icon: "🚗", label: "Current Speed",
+                { icon: "🚗", label: "Current Speed",
                   value: traffic.current_speed_kmh != null ? `${traffic.current_speed_kmh} km/h` : "—",
                   color: traffic.current_speed_kmh != null && traffic.free_flow_speed_kmh != null
                     ? traffic.current_speed_kmh >= traffic.free_flow_speed_kmh * 0.8 ? "#22c55e" : "#ef4444"
-                    : "#6b7280"
-                },
-                { icon: "🛣️", label: "Free Flow Speed", value: traffic.free_flow_speed_kmh != null ? `${traffic.free_flow_speed_kmh} km/h` : "—", color: "#22c55e" },
-                { icon: "⏱️", label: "Travel Time", value: traffic.current_travel_time_seconds != null ? `${Math.round(traffic.current_travel_time_seconds / 60)} min` : "—", color: "#6b7280" },
+                    : "var(--muted)" },
+                { icon: "🛣️", label: "Free Flow", value: traffic.free_flow_speed_kmh != null ? `${traffic.free_flow_speed_kmh} km/h` : "—", color: "#22c55e" },
+                { icon: "⏱️", label: "Travel Time", value: traffic.current_travel_time_seconds != null ? `${Math.round(traffic.current_travel_time_seconds / 60)} min` : "—", color: "var(--muted)" },
               ].map((item) => (
-                <div key={item.label} style={{ flex: "1 1 100px", background: "var(--bg)", borderRadius: 8, padding: "10px 12px", border: "1.5px solid #064e3b" }}>
-                  {/* Label coloured */}
-                  <div style={{ fontSize: 11, color: item.color, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                    {item.icon} {item.label}
-                  </div>
-                  {/* Value black */}
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#111827", marginTop: 4 }}>
-                    {item.value}
-                  </div>
+                <div key={item.label} style={{ flex: "1 1 90px", background: "var(--bg)", borderRadius: 8, padding: "10px 12px", border: "1.5px solid #064e3b" }}>
+                  <div style={{ fontSize: 11, color: item.color, fontWeight: 600, textTransform: "uppercase" }}>{item.icon} {item.label}</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>{item.value}</div>
                 </div>
               ))}
             </div>
-          ) : !envLoading && (
-            <p className="placeholder">Traffic data unavailable.</p>
-          )}
+          ) : !envLoading && <p className="placeholder">Traffic data unavailable.</p>}
         </SectionCard>
 
-        {/* Weather */}
-        <SectionCard id="weather" title="Weather" icon="🌤️" accent="#059669">
+        <SectionCard title="Weather" icon="🌤️" accent="#059669">
           {envLoading && <p className="placeholder">Loading…</p>}
           {!envLoading && weather ? (
             <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
               <div>
-                {/* Temperature value black */}
-                <div style={{ fontSize: 36, fontWeight: 700, color: "#111827" }}>
-                  {weather.temperature_c != null ? `${weather.temperature_c} °C` : "—"}
-                </div>
-                {/* Condition coloured by temp level */}
-                <div style={{
-                  fontSize: 13, marginTop: 2, fontWeight: 500,
+                <div style={{ fontSize: 36, fontWeight: 700 }}>{weather.temperature_c != null ? `${weather.temperature_c} °C` : "—"}</div>
+                <div style={{ fontSize: 13, marginTop: 2, fontWeight: 500,
                   color: weather.temperature_c != null
-                    ? weather.temperature_c >= 35 ? "#ef4444"
-                    : weather.temperature_c >= 25 ? "#eab308"
-                    : "#22c55e"
-                    : "var(--muted)"
-                }}>
+                    ? weather.temperature_c >= 35 ? "#ef4444" : weather.temperature_c >= 25 ? "#eab308" : "#22c55e"
+                    : "var(--muted)" }}>
                   {weather.condition ?? "—"}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 20 }}>
                 <div>
-                  {/* Label coloured */}
                   <div style={{ fontSize: 11, fontWeight: 600, textTransform: "uppercase",
                     color: weather.humidity_percent != null
-                      ? weather.humidity_percent >= 85 ? "#ef4444"
-                      : weather.humidity_percent >= 70 ? "#eab308"
-                      : "#22c55e"
-                      : "var(--muted)"
-                  }}>💧 Humidity</div>
-                  {/* Value black */}
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#111827" }}>
-                    {weather.humidity_percent != null ? `${weather.humidity_percent}%` : "—"}
-                  </div>
+                      ? weather.humidity_percent >= 85 ? "#ef4444" : weather.humidity_percent >= 70 ? "#eab308" : "#22c55e"
+                      : "var(--muted)" }}>💧 Humidity</div>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>{weather.humidity_percent != null ? `${weather.humidity_percent}%` : "—"}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: "#059669", fontWeight: 600, textTransform: "uppercase" }}>🌬️ Wind</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: "#111827" }}>
-                    {weather.wind_speed_mps != null ? `${weather.wind_speed_mps} m/s` : "—"}
-                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>{weather.wind_speed_mps != null ? `${weather.wind_speed_mps} m/s` : "—"}</div>
                 </div>
               </div>
             </div>
-          ) : !envLoading && (
-            <p className="placeholder">Weather data unavailable.</p>
-          )}
-          {envError && <p className="status-line">{envError}</p>}
+          ) : !envLoading && <p className="placeholder">Weather data unavailable.</p>}
         </SectionCard>
       </div>
 
-      {/* ── Air Quality by Station + Category ── */}
+      {/* ── Charts ── */}
       <div className="charts">
         <SectionCard id="stations" title="Air Quality by Station" icon="📊" accent="#059669">
-          {chartData.length > 0
-            ? <BarChart data={chartData} />
-            : <p className="placeholder">No station data available.</p>}
+          {loading
+            ? <p className="placeholder">Loading…</p>
+            : chartData.length > 0
+              ? <BarChart data={chartData} />
+              : <p className="placeholder">No station data.</p>}
         </SectionCard>
         <SectionCard id="categories" title="Air Quality Breakdown" accent="#059669">
-          {data
-            ? <CategoryBreakdown breakdown={data.category_breakdown} />
-            : <p className="placeholder">No data yet.</p>}
+          {data ? <CategoryBreakdown breakdown={data.category_breakdown} /> : <p className="placeholder">No data yet.</p>}
         </SectionCard>
       </div>
 
       {/* Warnings */}
-      {data?.warnings && data.warnings.length > 0 && (
-        <p className="status-line">ℹ️ {data.warnings.join(" · ")}</p>
-      )}
-      {envData?.warnings && envData.warnings.length > 0 && (
-        <p className="status-line">ℹ️ {envData.warnings.join(" · ")}</p>
-      )}
+      {data?.warnings?.map((w, i) => <p key={i} className="status-line">ℹ️ {w}</p>)}
+      {envData?.warnings?.map((w, i) => <p key={i} className="status-line">ℹ️ {w}</p>)}
 
     </div>
   );

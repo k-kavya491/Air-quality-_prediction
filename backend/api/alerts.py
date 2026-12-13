@@ -106,6 +106,23 @@ def check_aqi_alert(body: AlertCheckRequest, db: Session = Depends(get_db)):
     }
     short_advice = short_map.get(advice.category, "Check local air quality before going out.")
 
+    # Send email alert if triggered and user has email notifications enabled
+    if alert_triggered and body.user_id:
+        try:
+            from services.email_service import send_alert_email
+            user = get_user(db, body.user_id)
+            if user and user.profile and user.profile.notify_email:
+                send_alert_email(
+                    to_email=user.email,
+                    aqi=aqi_value,
+                    category=advice.category,
+                    city="your location",
+                    short_advice=short_advice,
+                    color=advice.color,
+                )
+        except Exception:
+            pass  # Email failure must never break the alert response
+
     return AlertCheckResponse(
         aqi=round(aqi_value, 1),
         category=advice.category,

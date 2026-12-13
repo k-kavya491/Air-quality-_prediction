@@ -21,8 +21,8 @@ export default function StatCard({ title, value, sub, accent, icon, badge, badge
         {title}
       </p>
 
-      {/* Value always black */}
-      <p className="stat-value" style={{ color: "#111827" }}>
+      {/* Value uses CSS var(--text) so it respects dark mode automatically */}
+      <p className="stat-value">
         {value}
       </p>
 
@@ -38,8 +38,8 @@ export default function StatCard({ title, value, sub, accent, icon, badge, badge
         </span>
       )}
 
-      {/* Sub-label coloured by accent (reflects air quality) */}
-      {sub && <p className="stat-sub" style={{ color: accent, fontWeight: 500 }}>{sub}</p>}
+      {/* Sub-label coloured by accent (reflects air quality / severity) */}
+      {sub && <p className="stat-sub" style={{ color: accent }}>{sub}</p>}
     </div>
   );
 }

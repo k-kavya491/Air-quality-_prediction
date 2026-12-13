@@ -330,12 +330,14 @@ body {
   font-size: 28px;
   font-weight: 700;
   line-height: 1.1;
+  color: var(--text);
 }
 
 .stat-sub {
   margin: 0;
   font-size: 12px;
   color: var(--muted);
+  font-weight: 500;
 }
 
 .stat-badge {
@@ -836,3 +838,8 @@ table tr:hover td { background: var(--accent-light); }
   background: #3b1d1d;
   border-color: #ef4444;
 }
+
+/* Dark mode overrides for inline black text values */
+[data-theme="dark"] .pollutant-value { color: #e2e8f0 !important; }
+[data-theme="dark"] .pollutant-cell  { background: #1e293b; border-color: #1e4d35; }
+[data-theme="dark"] .pollutant-label { color: #94a3b8; }

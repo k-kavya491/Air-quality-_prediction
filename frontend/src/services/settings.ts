@@ -7,8 +7,7 @@ export interface AppSettings {
   aqiStandard: "india_cpcb" | "us_epa";
   tempUnit: "celsius" | "fahrenheit";
   defaultCity: string;
-  autoRefreshInterval: number; // seconds: 60, 120, 300
-  autoDetectGPS: boolean;
+  autoRefreshInterval: number;
 }
 
 const DEFAULTS: AppSettings = {
@@ -17,7 +16,6 @@ const DEFAULTS: AppSettings = {
   tempUnit: "celsius",
   defaultCity: "visakhapatnam",
   autoRefreshInterval: 60,
-  autoDetectGPS: false,
 };
 
 const KEY = "airsense_settings";

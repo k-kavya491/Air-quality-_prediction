@@ -11,6 +11,14 @@ import { colorFor } from "../utils/aqi";
 import { useAppContext } from "../services/appContext";
 import { loadSettings } from "../services/settings";
 
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function toF(c: number): number { return Math.round(c * 9 / 5 + 32); }
+function fmtTemp(c: number | null | undefined, unit: string): string {
+  if (c == null) return "—";
+  return unit === "fahrenheit" ? `${toF(c)} °F` : `${c} °C`;
+}
+
 // ── Types ──────────────────────────────────────────────────────────────────
 
 interface Station { uid: string; name: string; aqi: number; category: string; }
@@ -35,16 +43,6 @@ const LON: Record<string, number> = {
   delhi: 77.2090, mumbai: 72.8777, chennai: 80.2707,
   bengaluru: 77.5946, kolkata: 88.3639, hyderabad: 78.4867, visakhapatnam: 83.2185,
 };
-
-function aqiCategory(aqi: number | null | undefined): string {
-  if (aqi == null) return "—";
-  if (aqi <= 50)  return "Good";
-  if (aqi <= 100) return "Moderate";
-  if (aqi <= 150) return "Sensitive";
-  if (aqi <= 200) return "Unhealthy";
-  if (aqi <= 300) return "Very Unhealthy";
-  return "Hazardous";
-}
 
 function pollutantColor(key: string, value: number | null): string {
   if (value == null) return "var(--muted)";
@@ -71,6 +69,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [envLoading, setEnvLoading] = useState(false);
   const refreshInterval = loadSettings().autoRefreshInterval * 1000;
+  const tempUnit = loadSettings().tempUnit;
 
   // Abort controller ref to cancel in-flight requests on city change
   const abortRef = useRef<AbortController | null>(null);
@@ -159,15 +158,15 @@ export default function Dashboard() {
 
       {/* ── 4 stat cards ── */}
       <div className="stats">
+        {/* AQI — sub shows category, no duplicate badge */}
         <StatCard icon="💨" title="Air Quality Index"
           value={loading ? "…" : (stats?.avg_aqi ?? "—")}
           sub={stats ? stats.avg_category : ""}
           accent={stats ? colorFor(stats.avg_category) : "#059669"}
-          badge={stats ? aqiCategory(stats.avg_aqi) : undefined}
-          badgeColor={stats ? colorFor(stats.avg_category) : undefined}
         />
+        {/* Temperature — respects tempUnit from Settings */}
         <StatCard icon="🌡️" title="Temperature"
-          value={envLoading ? "…" : weather?.temperature_c != null ? `${weather.temperature_c} °C` : "—"}
+          value={envLoading ? "…" : fmtTemp(weather?.temperature_c ?? null, tempUnit)}
           sub={weather?.condition ?? ""}
           accent={weather?.temperature_c != null
             ? weather.temperature_c >= 35 ? "#ef4444" : weather.temperature_c >= 25 ? "#eab308" : "#22c55e"
@@ -265,7 +264,7 @@ export default function Dashboard() {
           {!envLoading && weather ? (
             <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
               <div>
-                <div style={{ fontSize: 36, fontWeight: 700 }}>{weather.temperature_c != null ? `${weather.temperature_c} °C` : "—"}</div>
+                <div style={{ fontSize: 36, fontWeight: 700 }}>{fmtTemp(weather.temperature_c, tempUnit)}</div>
                 <div style={{ fontSize: 13, marginTop: 2, fontWeight: 500,
                   color: weather.temperature_c != null
                     ? weather.temperature_c >= 35 ? "#ef4444" : weather.temperature_c >= 25 ? "#eab308" : "#22c55e"

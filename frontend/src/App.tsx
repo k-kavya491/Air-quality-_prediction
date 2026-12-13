@@ -122,7 +122,7 @@ export default function App() {
           userId ? <AppLayout><Settings /></AppLayout> : <Navigate to="/login" replace />
         } />
 
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppProvider>
   );

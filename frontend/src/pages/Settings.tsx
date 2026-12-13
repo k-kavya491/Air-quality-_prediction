@@ -102,18 +102,6 @@ export default function Settings() {
             />
           </div>
 
-          <div style={row}>
-            <div style={lbl}>
-              <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text)" }}>AQI Standard</div>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>India CPCB (NAQI) is recommended for Indian cities</div>
-            </div>
-            <SegmentedControl
-              options={[{ value: "india_cpcb", label: "India CPCB" }, { value: "us_epa", label: "US EPA" }]}
-              value={settings.aqiStandard}
-              onChange={(v) => update("aqiStandard", v as "india_cpcb" | "us_epa")}
-            />
-          </div>
-
           <div style={{ ...row, borderBottom: "none" }}>
             <div style={lbl}>
               <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text)" }}>Temperature Unit</div>
@@ -170,13 +158,12 @@ export default function Settings() {
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>App Info</h2>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 0, border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0, border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 16 }}>
           {[
-            { label: "App Version",        value: "AirSense v1.0" },
-            { label: "Privacy & Storage",  value: "Local Only" },
-            { label: "Data Sources",       value: "WAQI & OpenAQ" },
+            { label: "Privacy & Storage", value: "Local Only" },
+            { label: "Data Sources",      value: "WAQI & OpenAQ" },
           ].map((item, i) => (
-            <div key={item.label} style={{ padding: "12px 16px", borderRight: i < 2 ? "1px solid var(--border)" : "none" }}>
+            <div key={item.label} style={{ padding: "12px 16px", borderRight: i < 1 ? "1px solid var(--border)" : "none" }}>
               <div style={{ fontSize: 11, color: "var(--muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.5px" }}>{item.label}</div>
               <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", marginTop: 4 }}>{item.value}</div>
             </div>
@@ -187,7 +174,7 @@ export default function Settings() {
           <button className="btn btn-ghost btn-sm"
             onClick={() => { localStorage.removeItem("airsense_settings"); setSettings(loadSettings()); setSaved(true); setTimeout(() => setSaved(false), 2000); }}
             style={{ color: "#059669", borderColor: "#059669" }}>
-            🗑️ Clear Cache
+            🗑️ Clear
           </button>
           <button className="btn btn-ghost btn-sm"
             onClick={() => { localStorage.clear(); window.location.reload(); }}

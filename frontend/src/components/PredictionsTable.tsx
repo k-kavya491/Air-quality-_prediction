@@ -30,6 +30,19 @@ function outdoorLabel(activity: string): string {
   return "Avoid outdoor activity";
 }
 
+function forecastTime(forecast: ForecastHorizon): string {
+  if (!forecast.forecast_timestamp) {
+    return forecast.horizon_hours === 1
+      ? "In 1 hour"
+      : `In ${forecast.horizon_hours} hours`;
+  }
+  return new Date(forecast.forecast_timestamp).toLocaleString([], {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function PredictionsTable({ city = "visakhapatnam" }: PredictionsTableProps) {
   const [data, setData] = useState<ForecastResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,7 +108,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
               padding: 16,
             }}>
               <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>
-                In {f.horizon_hours === 1 ? "1 hour" : f.horizon_hours === 24 ? "24 hours" : `${f.horizon_hours} hours`}
+                {forecastTime(f)}
               </p>
               <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color }}>
                 {aqi != null ? Math.round(aqi) : "—"}
@@ -161,9 +174,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
             return (
               <tr key={f.horizon_hours}>
                 <td><strong>
-                  {f.horizon_hours === 1 ? "In 1 hour" :
-                   f.horizon_hours === 24 ? "Tomorrow" :
-                   `In ${f.horizon_hours} hours`}
+                  {forecastTime(f)}
                 </strong></td>
                 <td style={{ fontWeight: 700, color: ha?.color ?? aqiColor(f.gru ?? f.lstm ?? f.persistence) }}>
                   {f.gru != null ? Math.round(f.gru) : f.lstm != null ? Math.round(f.lstm) : f.persistence != null ? Math.round(f.persistence) : "—"}

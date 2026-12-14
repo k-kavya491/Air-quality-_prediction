@@ -14,6 +14,7 @@ Results include health impact classifications and 90% prediction intervals.
 
 from pathlib import Path
 from threading import Lock
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
@@ -180,6 +181,9 @@ def forecast_city(city: str):
             forecasts = [
                 {
                     "horizon_hours": int(h),
+                    "forecast_timestamp": (
+                        datetime.now(timezone.utc) + timedelta(hours=int(h))
+                    ).isoformat(),
                     "lstm": predictions["lstm"][i],
                     "gru": predictions["gru"][i],
                     "persistence": predictions["persistence"][i],
@@ -239,6 +243,9 @@ def forecast_city(city: str):
         forecasts = [
             {
                 "horizon_hours": int(h),
+                "forecast_timestamp": (
+                    datetime.now(timezone.utc) + timedelta(hours=int(h))
+                ).isoformat(),
                 "lstm": predictions["lstm"][i],
                 "gru": predictions["gru"][i],
                 "persistence": predictions["persistence"][i],

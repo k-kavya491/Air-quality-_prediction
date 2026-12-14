@@ -72,6 +72,24 @@ export interface EnvironmentalData {
   air_quality?: EnvironmentalAirQuality | null;
 }
 
+export interface WeatherTrendPoint {
+  timestamp: string;
+  time: string;
+  temperature_c: number | null;
+  humidity_percent: number | null;
+  feels_like_c?: number | null;
+  wind_speed_mps?: number | null;
+  condition?: string;
+}
+
+export interface WeatherTrendResponse {
+  city: string;
+  past_source: "live" | "historical";
+  future_source: "live" | "unavailable";
+  past: WeatherTrendPoint[];
+  future: WeatherTrendPoint[];
+}
+
 // User and profile types
 
 export interface HealthProfile {
@@ -141,6 +159,7 @@ export interface PredictionInterval {
 
 export interface ForecastHorizon {
   horizon_hours: number;
+  forecast_timestamp?: string;
   lstm: number;
   gru: number;
   persistence: number;
@@ -162,7 +181,7 @@ export interface ForecastResponse {
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
-  timeout: 120000,
+  timeout: 30000,
 });
 
 // Existing API functions
@@ -186,6 +205,9 @@ export const getCurrentEnvironmentalData = (lat: number, lon: number) =>
   api.get<EnvironmentalData>("/environmental/current", {
     params: { lat, lon },
   });
+
+export const getWeatherTrend = (city: string) =>
+  api.get<WeatherTrendResponse>("/trends/weather", { params: { city } });
 
 // User API functions
 

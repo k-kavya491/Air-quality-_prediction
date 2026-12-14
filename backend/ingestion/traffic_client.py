@@ -23,7 +23,7 @@ def fetch_traffic(lat: float, lon: float) -> dict:
                 "point": f"{lat},{lon}",
                 "key": settings.TOMTOM_API_KEY,
             },
-            timeout=15,
+            timeout=5,
         )
         response.raise_for_status()
         payload = response.json()

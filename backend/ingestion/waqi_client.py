@@ -9,7 +9,7 @@ def _request(url, params=None):
         raise ExternalAPIError("WAQI token is missing")
     query = {"token": settings.WAQI_TOKEN, **(params or {})}
     try:
-        r = requests.get(url, params=query, timeout=15)
+        r = requests.get(url, params=query, timeout=5)
         r.raise_for_status()
         body = r.json()
     except (requests.RequestException, ValueError):
@@ -33,3 +33,8 @@ def fetch_bounds(bounds):
 def search_stations(keyword):
     """WAQI stations matching a name."""
     return _request("https://api.waqi.info/search/", {"keyword": keyword}) or []
+
+
+def fetch_station_feed(uid):
+    """Fetch full reading details for a station returned by the bounds map."""
+    return _request(f"https://api.waqi.info/feed/@{uid}/") or {}

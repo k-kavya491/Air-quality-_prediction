@@ -4,6 +4,8 @@ import CategoryBreakdown from "../components/CategoryBreakdown";
 import LocationPanel from "../components/LocationPanel";
 import SectionCard from "../components/SectionCard";
 import StatCard from "../components/StatCard";
+import AQITrendChart from "../components/AQITrendChart";
+import Weather24TrendChart from "../components/Weather24TrendChart";
 
 import { getCities, getOverview, getCurrentEnvironmentalData } from "../services/api";
 import type { City, EnvironmentalData } from "../services/api";
@@ -68,6 +70,7 @@ export default function Dashboard() {
   const [envData, setEnvData] = useState<EnvironmentalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [envLoading, setEnvLoading] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const refreshInterval = loadSettings().autoRefreshInterval * 1000;
   const tempUnit = loadSettings().tempUnit;
 
@@ -107,14 +110,13 @@ export default function Dashboard() {
       }
       setEnvLoading(false);
     });
-  }, [city, cities]);
+  }, [city, cities, refreshTick]);
 
   // Auto-refresh
   useEffect(() => {
     if (!refreshInterval) return;
     const id = setInterval(() => {
-      // Trigger re-fetch by updating a dependency — use a ref trick
-      setCity(city); // same city, triggers re-fetch
+      setRefreshTick((tick) => tick + 1);
     }, refreshInterval);
     return () => clearInterval(id);
   }, [city, refreshInterval]);
@@ -150,7 +152,7 @@ export default function Dashboard() {
             {cities.length === 0 && <option value={city}>{city}</option>}
             {cities.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
-          <button className="btn btn-ghost btn-sm" onClick={() => setCity(city)}>
+          <button className="btn btn-ghost btn-sm" onClick={() => setRefreshTick((tick) => tick + 1)}>
             🔄
           </button>
         </div>
@@ -301,6 +303,18 @@ export default function Dashboard() {
         </SectionCard>
         <SectionCard id="categories" title="Air Quality Breakdown" accent="#059669">
           {data ? <CategoryBreakdown breakdown={data.category_breakdown} /> : <p className="placeholder">No data yet.</p>}
+        </SectionCard>
+      </div>
+
+      <div className="charts" style={{ gridTemplateColumns: "1fr" }}>
+        <SectionCard id="aqi-24h" title="AQI — Present & 24-hour Forecast" icon="📈" accent="#059669">
+          <AQITrendChart cityKey={city} hours={24} />
+        </SectionCard>
+      </div>
+
+      <div className="charts" style={{ gridTemplateColumns: "1fr" }}>
+        <SectionCard id="weather-24h" title="Weather — Present & 24-hour Forecast" icon="🌤️" accent="#059669">
+          <Weather24TrendChart cityKey={city} tempUnit={tempUnit} />
         </SectionCard>
       </div>
 

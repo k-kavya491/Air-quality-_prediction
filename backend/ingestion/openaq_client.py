@@ -14,7 +14,7 @@ def _get(path, params=None):
             BASE + path,
             params=params,
             headers={"X-API-Key": settings.OPENAQ_KEY},
-            timeout=20,
+            timeout=8,
         )
     except requests.RequestException:
         raise ExternalAPIError("OpenAQ is unreachable")

@@ -158,8 +158,8 @@ def normalize_waqi(data, lat, lon, now=None):
         distance = round(haversine_km(lat, lon, s_lat, s_lon), 2)
     except (IndexError, TypeError, ValueError):
         pass
-        if distance is not None and distance > FAR_STATION_KM:
-            result["warnings"].append(
+    if distance is not None and distance > FAR_STATION_KM:
+        result["warnings"].append(
             f"The nearest WAQI station is {distance} km away, so its reading was not used"
         )
         return result

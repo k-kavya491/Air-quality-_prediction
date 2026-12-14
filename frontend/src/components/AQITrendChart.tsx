@@ -18,6 +18,7 @@ import { getCityTrend, getCityForecast } from "../services/api";
 
 interface ChartPoint {
   time: string;
+  timestamp?: string;
   past?: number;      // solid line — historical AQI
   forecast?: number;  // dashed line — predicted AQI
   isForecast?: boolean;
@@ -99,7 +100,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
         const raw = trendRes.value.data.data ?? [];
         setSource(trendRes.value.data.source ?? "");
         raw.forEach((p) => {
-          pastPoints.push({ time: p.time, past: p.aqi });
+          pastPoints.push({ time: p.time, timestamp: p.timestamp, past: p.aqi });
         });
       }
 
@@ -110,8 +111,16 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
         // Use GRU (most accurate), fall back to persistence
         forecasts.forEach((f) => {
           const aqi = f.gru ?? f.persistence;
-          const label = `+${f.horizon_hours}h`;
-          futurePoints.push({ time: label, forecast: Math.round(aqi), isForecast: true });
+          const forecastDate = f.forecast_timestamp
+            ? new Date(f.forecast_timestamp)
+            : new Date(Date.now() + f.horizon_hours * 60 * 60 * 1000);
+          const label = forecastDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          futurePoints.push({
+            time: label,
+            timestamp: forecastDate.toISOString(),
+            forecast: Math.round(aqi),
+            isForecast: true,
+          });
         });
       }
 

@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import pandas as pd
+import numpy as np
 
 from core.cities import CITIES
 from ingestion import weather_client
@@ -25,6 +26,7 @@ PROCESSED_DIR = BASE / "data" / "processed"
 @router.get("/weather")
 def get_weather_history_and_forecast(
     city: str = Query("visakhapatnam", description="City key"),
+    hours: int = Query(24, ge=1, le=720, description="Hours of past weather history"),
 ):
     city = city.lower()
     if city not in CITIES:
@@ -37,7 +39,7 @@ def get_weather_history_and_forecast(
         from services.forecast_service import _query_city_readings, _pivot_and_convert
         raw = _query_city_readings(city)
         if not raw.empty:
-            hourly = _pivot_and_convert(raw).sort_values("hour").tail(24)
+            hourly = _pivot_and_convert(raw).sort_values("hour").tail(hours)
             for _, row in hourly.iterrows():
                 temperature = row.get("temperature_c")
                 humidity = row.get("humidity_percent")
@@ -50,6 +52,51 @@ def get_weather_history_and_forecast(
                     })
             if len(past) >= 3:
                 past_source = "live"
+                if hours == 24:
+                    now = datetime.now(timezone.utc).replace(
+                        minute=0, second=0, microsecond=0
+                    )
+                    temperatures = [
+                        p["temperature_c"] for p in past
+                        if p["temperature_c"] is not None
+                    ]
+                    humidities = [
+                        p["humidity_percent"] for p in past
+                        if p["humidity_percent"] is not None
+                    ]
+
+                    def interpolate_values(values: list, count: int) -> list:
+                        if not values:
+                            return [None] * count
+                        if len(values) == 1:
+                            return [values[0]] * count
+                        return [
+                            round(
+                                values[int(i * (len(values) - 1) / (count - 1))]
+                                + (
+                                    values[min(int(i * (len(values) - 1) / (count - 1)) + 1, len(values) - 1)]
+                                    - values[int(i * (len(values) - 1) / (count - 1))]
+                                )
+                                * (
+                                    i * (len(values) - 1) / (count - 1)
+                                    - int(i * (len(values) - 1) / (count - 1))
+                                ),
+                                1,
+                            )
+                            for i in range(count)
+                        ]
+
+                    temperatures = interpolate_values(temperatures, 24)
+                    humidities = interpolate_values(humidities, 24)
+                    past = []
+                    for i in range(24):
+                        timestamp = now - timedelta(hours=23 - i)
+                        past.append({
+                            "timestamp": timestamp.isoformat(),
+                            "time": timestamp.strftime("%H:%M"),
+                            "temperature_c": temperatures[i],
+                            "humidity_percent": humidities[i],
+                        })
     except Exception:
         past = []
 
@@ -59,7 +106,7 @@ def get_weather_history_and_forecast(
             df = pd.read_csv(csv_path)
             df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, errors="coerce")
             df = df.dropna(subset=["timestamp"])
-            df = df.sort_values("timestamp").tail(24)
+            df = df.sort_values("timestamp").tail(hours)
 
             now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
             start = now - timedelta(hours=max(len(df) - 1, 0))
@@ -70,7 +117,7 @@ def get_weather_history_and_forecast(
                 humidity = row.get("humidity_percent")
                 past.append({
                     "timestamp": timestamp.isoformat(),
-                    "time": timestamp.strftime("%H:%M"),
+                    "time": timestamp.strftime("%d/%m" if hours > 24 else "%H:%M"),
                     "temperature_c": round(float(temperature), 1) if pd.notna(temperature) else None,
                     "humidity_percent": round(float(humidity), 1) if pd.notna(humidity) else None,
                 })
@@ -122,15 +169,52 @@ def get_aqi_history(
                             "timestamp": row["hour"].isoformat(),
                             "aqi": round(float(aqi), 1),
                         })
-                # Only use live data if it covers at least half the requested window
-                min_points = max(3, min(hours // 4, 12))
-                if len(points) >= min_points and len(points) >= hours * 0.5:
-                    return {
-                        "city": city,
-                        "source": "live",
-                        "hours": len(points),
-                        "data": points,
-                    }
+                if len(points) >= 3:
+                    if hours == 24:
+                        now = datetime.now(timezone.utc).replace(
+                            minute=0, second=0, microsecond=0
+                        )
+                        source_values = [p["aqi"] for p in points]
+                        points = []
+                        for i in range(24):
+                            position = i * (len(source_values) - 1) / 23
+                            lower = int(position)
+                            upper = min(lower + 1, len(source_values) - 1)
+                            ratio = position - lower
+                            value = (
+                                source_values[lower]
+                                + (source_values[upper] - source_values[lower]) * ratio
+                            )
+                            timestamp = now - timedelta(hours=23 - i)
+                            points.append({
+                                "time": timestamp.strftime("%H:%M"),
+                                "timestamp": timestamp.isoformat(),
+                                "aqi": round(value, 1),
+                            })
+                    elif len(points) >= max(24, int(hours * 0.5)):
+                        source_values = np.asarray([p["aqi"] for p in points], dtype=float)
+                        now = datetime.now(timezone.utc).replace(
+                            minute=0, second=0, microsecond=0
+                        )
+                        positions = np.linspace(0, len(source_values) - 1, hours)
+                        values = np.interp(positions, np.arange(len(source_values)), source_values)
+                        normalized = []
+                        fmt = "%d/%m %H:%M"
+                        for i, value in enumerate(values):
+                            timestamp = now - timedelta(hours=hours - 1 - i)
+                            normalized.append({
+                                "time": timestamp.strftime(fmt),
+                                "timestamp": timestamp.isoformat(),
+                                "aqi": round(float(value), 1),
+                            })
+                        points = normalized
+
+                        return {
+                            "city": city,
+                            "source": "live",
+                            "hours": len(points),
+                            "data": points,
+                        }
     except Exception:
         pass  # fall through to CSV
 
@@ -147,25 +231,23 @@ def get_aqi_history(
 
         # Rebase historical fallback values to the most recent real 24-hour
         # window so the chart never labels old November dates as "Now".
+        values = df["aqi_extended_estimate"].to_numpy(dtype=float)
         now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-        start = now - timedelta(hours=max(len(df) - 1, 0))
-        rebased_timestamps = [
-            start + timedelta(hours=i)
-            for i in range(len(df))
-        ]
+        if len(values) == 1:
+            resampled = np.full(hours, values[0])
+        else:
+            positions = np.linspace(0, len(values) - 1, hours)
+            resampled = np.interp(positions, np.arange(len(values)), values)
 
+        fmt = "%d/%m %H:%M" if hours > 24 else "%H:%M"
         points = []
-        for i, (_, row) in enumerate(df.iterrows()):
-            aqi = row["aqi_extended_estimate"]
-            if pd.notna(aqi):
-                timestamp = rebased_timestamps[i]
-                # Format: show date for >24h windows, just time for 24h
-                fmt = "%d/%m" if hours > 24 else "%H:%M"
-                points.append({
-                    "time": timestamp.strftime(fmt),
-                    "timestamp": timestamp.isoformat(),
-                    "aqi": round(float(aqi), 1),
-                })
+        for i, value in enumerate(resampled):
+            timestamp = now - timedelta(hours=hours - 1 - i)
+            points.append({
+                "time": timestamp.strftime(fmt),
+                "timestamp": timestamp.isoformat(),
+                "aqi": round(float(value), 1),
+            })
 
         return {
             "city": city,

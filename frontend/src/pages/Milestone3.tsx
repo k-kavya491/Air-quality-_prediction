@@ -11,8 +11,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { getCities, getOverview, getCityForecast } from "../services/api";
-import type { City, ForecastResponse } from "../services/api";
+import { getCities, getOverview } from "../services/api";
+import type { City } from "../services/api";
 import { colorFor } from "../utils/aqi";
 import SectionCard from "../components/SectionCard";
 import StatCard from "../components/StatCard";
@@ -54,16 +54,6 @@ const LON_FALLBACK: Record<string, number> = {
   visakhapatnam: 83.2185,
 };
 
-function aqiColor(aqi: number | null | undefined): string {
-  if (aqi == null) return "#059669";
-  if (aqi <= 50)  return "#22c55e";
-  if (aqi <= 100) return "#eab308";
-  if (aqi <= 150) return "#f97316";
-  if (aqi <= 200) return "#dc2626";
-  if (aqi <= 300) return "#a855f7";
-  return "#7f1d1d";
-}
-
 // ── Tab navigation ─────────────────────────────────────────────────────────
 
 type Tab = "overview" | "alerts" | "routes" | "forecast";
@@ -84,9 +74,8 @@ export default function Milestone3() {
   const setCity = setSelectedCity;
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [forecast, setForecast] = useState<ForecastResponse | null>(null);
-  const [trendHours, setTrendHours] = useState(24);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [trendHours, setTrendHours] = useState(24);
 
   const userId = sessionStorage.getItem("airsenseUserId");
   const userIdNum = userId ? Number(userId) : null;
@@ -109,13 +98,7 @@ export default function Milestone3() {
       .finally(() => setLoading(false));
   }, [city, refreshKey]);
 
-  // Load forecast
-  useEffect(() => {
-    getCityForecast(city).then((r) => setForecast(r.data)).catch(() => {});
-  }, [city]);
-
   const stats = data?.stats;
-  const nextHourGru = forecast?.forecasts?.[0]?.gru ?? null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -147,15 +130,6 @@ export default function Milestone3() {
             value={stats.avg_aqi}
             sub={stats.avg_category}
             accent={colorFor(stats.avg_category)}
-          />
-          <StatCard
-            icon="🔮"
-            title="Forecast +1h"
-            value={nextHourGru != null ? Math.round(nextHourGru) : "—"}
-            sub={nextHourGru != null
-              ? forecast?.forecasts?.[0]?.health_advice?.category ?? "—"
-              : "Loading…"}
-            accent={aqiColor(nextHourGru)}
           />
           <StatCard
             icon="🚨"
@@ -203,31 +177,12 @@ export default function Milestone3() {
       {/* ══════════════════ TAB: AQI Overview ══════════════════ */}
       {activeTab === "overview" && (
         <>
-          {/* AQI Trend Chart */}
-          <SectionCard id="trend" title="AQI History & Forecast" icon="📈" accent="#059669">
-            <p className="subtitle">Historical air quality readings for {data?.city_label ?? city}</p>
-            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              {[
-                { h: 24,  label: "24h" },
-                { h: 168, label: "7 Days" },
-                { h: 720, label: "30 Days" },
-              ].map(({ h, label }) => (
-                <button
-                  key={h}
-                  className="btn btn-ghost"
-                  style={{
-                    fontSize: 12, padding: "4px 14px",
-                    background: trendHours === h ? "#059669" : "transparent",
-                    color: trendHours === h ? "#fff" : "var(--muted)",
-                    borderColor: trendHours === h ? "#059669" : "var(--border)",
-                  }}
-                  onClick={() => setTrendHours(h)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <AQITrendChart cityKey={city} hours={trendHours} />
+          {/* 24-hour past + 24-hour future AQI trend */}
+          <SectionCard id="trend" title="AQI Trends — Past 24h & Next 24h" icon="📈" accent="#059669">
+            <p className="subtitle">
+              Recorded AQI readings for the past 24 hours and predicted AQI for the next 24 hours in {data?.city_label ?? city}.
+            </p>
+            <AQITrendChart cityKey={city} hours={24} />
           </SectionCard>
 
           {/* Heatmap */}
@@ -316,11 +271,15 @@ export default function Milestone3() {
             <PredictionsTable city={city} />
           </SectionCard>
 
-          <SectionCard id="m3-forecast-trend" title="AQI History & Forecast" icon="📈" accent="#059669"
+          <SectionCard
+            id="m3-forecast-chart"
+            title={`AQI Forecast — Past ${trendHours === 24 ? "24h" : trendHours === 168 ? "7 Days" : "30 Days"} & Next 24h`}
+            icon="📈"
+            accent="#059669"
             action={
               <div style={{ display: "flex", gap: 6 }}>
                 {[
-                  { h: 24,  label: "24h" },
+                  { h: 24, label: "24h" },
                   { h: 168, label: "7 Days" },
                   { h: 720, label: "30 Days" },
                 ].map(({ h, label }) => (
@@ -328,7 +287,8 @@ export default function Milestone3() {
                     key={h}
                     className="btn btn-ghost"
                     style={{
-                      fontSize: 12, padding: "4px 14px",
+                      fontSize: 12,
+                      padding: "4px 14px",
                       background: trendHours === h ? "#059669" : "transparent",
                       color: trendHours === h ? "#fff" : "var(--muted)",
                       borderColor: trendHours === h ? "#059669" : "var(--border)",
@@ -341,6 +301,9 @@ export default function Milestone3() {
               </div>
             }
           >
+            <p className="subtitle">
+              Recorded AQI for the selected past period and predicted AQI for the next 24 hours.
+            </p>
             <AQITrendChart cityKey={city} hours={trendHours} />
           </SectionCard>
         </>

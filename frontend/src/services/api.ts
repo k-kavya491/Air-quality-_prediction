@@ -206,8 +206,8 @@ export const getCurrentEnvironmentalData = (lat: number, lon: number) =>
     params: { lat, lon },
   });
 
-export const getWeatherTrend = (city: string) =>
-  api.get<WeatherTrendResponse>("/trends/weather", { params: { city } });
+export const getWeatherTrend = (city: string, hours: number = 24) =>
+  api.get<WeatherTrendResponse>("/trends/weather", { params: { city, hours } });
 
 // User API functions
 

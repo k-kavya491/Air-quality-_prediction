@@ -4,6 +4,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")   # suppress TF C++ logs
 os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")  # suppress oneDNN warnings
 
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,11 +43,18 @@ from api.trends import router as trends_router
 from core.config import settings
 from db.postgres import Base, engine
 
+logger = logging.getLogger(__name__)
+
 
 # Application lifespan
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        # PostgreSQL may be temporarily unavailable (or containers may still be starting).
+        # Keep the API live so health checks and providers that do not need PostgreSQL work.
+        logger.warning("PostgreSQL startup unavailable: %s", exc)
     yield
 
 

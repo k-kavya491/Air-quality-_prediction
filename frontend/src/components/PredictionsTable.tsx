@@ -110,7 +110,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
               <p style={{ margin: "0 0 6px", fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>
                 {forecastTime(f)}
               </p>
-              <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color }}>
+              <p style={{ margin: 0, fontSize: 32, fontWeight: 700, color: "var(--text)" }}>
                 {aqi != null ? Math.round(aqi) : "—"}
               </p>
               {ha && (
@@ -176,7 +176,7 @@ export default function PredictionsTable({ city = "visakhapatnam" }: Predictions
                 <td><strong>
                   {forecastTime(f)}
                 </strong></td>
-                <td style={{ fontWeight: 700, color: ha?.color ?? aqiColor(f.gru ?? f.lstm ?? f.persistence) }}>
+                <td style={{ fontWeight: 700, color: "var(--text)" }}>
                   {f.gru != null ? Math.round(f.gru) : f.lstm != null ? Math.round(f.lstm) : f.persistence != null ? Math.round(f.persistence) : "—"}
                 </td>
                 <td>

@@ -4,7 +4,6 @@ import CategoryBreakdown from "../components/CategoryBreakdown";
 import LocationPanel from "../components/LocationPanel";
 import SectionCard from "../components/SectionCard";
 import StatCard from "../components/StatCard";
-import AQITrendChart from "../components/AQITrendChart";
 import Weather24TrendChart from "../components/Weather24TrendChart";
 
 import { getCities, getOverview, getCurrentEnvironmentalData } from "../services/api";
@@ -307,14 +306,8 @@ export default function Dashboard() {
       </div>
 
       <div className="charts" style={{ gridTemplateColumns: "1fr" }}>
-        <SectionCard id="aqi-24h" title="AQI — Present & 24-hour Forecast" icon="📈" accent="#059669">
-          <AQITrendChart cityKey={city} hours={24} />
-        </SectionCard>
-      </div>
-
-      <div className="charts" style={{ gridTemplateColumns: "1fr" }}>
-        <SectionCard id="weather-24h" title="Weather — Present & 24-hour Forecast" icon="🌤️" accent="#059669">
-          <Weather24TrendChart cityKey={city} tempUnit={tempUnit} />
+        <SectionCard id="weather-trends" title="Weather — Past 24h & Next 24h" icon="🌤️" accent="#059669">
+          <Weather24TrendChart cityKey={city} tempUnit={tempUnit} hours={24} />
         </SectionCard>
       </div>
 

@@ -27,6 +27,58 @@ interface ChartPoint {
 interface AQITrendChartProps {
   cityKey: string;
   hours?: number;
+  forecastOnly?: boolean;
+}
+
+function interpolateHourlyForecast(
+  forecasts: { horizon_hours: number; forecast_timestamp?: string; gru: number; persistence: number }[],
+  lastPastTimestamp: Date | null,
+  historyHours: number = 24,
+): { time: string; timestamp: string; forecast: number; isForecast: boolean }[] {
+  if (!forecasts.length) return [];
+
+  const anchors = forecasts
+    .map((f) => ({
+      hour: f.horizon_hours,
+      value: f.gru ?? f.persistence,
+      timestamp: f.forecast_timestamp ? new Date(f.forecast_timestamp) : null,
+    }))
+    .filter((f) => Number.isFinite(f.value))
+    .sort((a, b) => a.hour - b.hour);
+
+  if (!anchors.length) return [];
+
+  const now = lastPastTimestamp && !Number.isNaN(lastPastTimestamp.getTime())
+    ? lastPastTimestamp
+    : new Date();
+
+  return Array.from({ length: 24 }, (_, index) => {
+    const hour = index + 1;
+    const before = [...anchors].reverse().find((a) => a.hour <= hour) ?? anchors[0];
+    const after = anchors.find((a) => a.hour >= hour) ?? anchors[anchors.length - 1];
+
+    let value: number;
+    if (before.hour === after.hour) {
+      value = before.value;
+    } else {
+      const ratio = (hour - before.hour) / (after.hour - before.hour);
+      value = before.value + (after.value - before.value) * ratio;
+    }
+
+    const anchorTimestamp = before.timestamp ?? after.timestamp;
+    const date = anchorTimestamp
+      ? new Date(now.getTime() + hour * 60 * 60 * 1000)
+      : new Date(now.getTime() + hour * 60 * 60 * 1000);
+
+    return {
+      time: historyHours > 24
+        ? date.toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+        : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: date.toISOString(),
+      forecast: Math.round(value),
+      isForecast: true,
+    };
+  });
 }
 
 function aqiColor(aqi: number | undefined): string {
@@ -77,7 +129,11 @@ function CustomTooltip({ active, payload, label }: any) {
   );
 }
 
-export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProps) {
+export default function AQITrendChart({
+  cityKey,
+  hours = 24,
+  forecastOnly = false,
+}: AQITrendChartProps) {
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [source, setSource]       = useState<string>("");
   const [loading, setLoading]     = useState(true);
@@ -87,16 +143,17 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
     let cancelled = false;
     setLoading(true);
 
-    // Fetch past trend AND forecast in parallel
-    Promise.allSettled([
-      getCityTrend(cityKey, hours),
-      getCityForecast(cityKey),
-    ]).then(([trendRes, forecastRes]) => {
+    // Fetch forecast only for the Forecast tab; overview fetches past + forecast.
+    const requests = forecastOnly
+      ? [Promise.resolve(null), getCityForecast(cityKey)]
+      : [getCityTrend(cityKey, hours), getCityForecast(cityKey)];
+
+    Promise.allSettled(requests).then(([trendRes, forecastRes]) => {
       if (cancelled) return;
 
       // ── Past data ────────────────────────────────────────────────
       const pastPoints: ChartPoint[] = [];
-      if (trendRes.status === "fulfilled") {
+      if (!forecastOnly && trendRes?.status === "fulfilled") {
         const raw = trendRes.value.data.data ?? [];
         setSource(trendRes.value.data.source ?? "");
         raw.forEach((p) => {
@@ -108,20 +165,11 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
       const futurePoints: ChartPoint[] = [];
       if (forecastRes.status === "fulfilled") {
         const forecasts = forecastRes.value.data.forecasts ?? [];
-        // Use GRU (most accurate), fall back to persistence
-        forecasts.forEach((f) => {
-          const aqi = f.gru ?? f.persistence;
-          const forecastDate = f.forecast_timestamp
-            ? new Date(f.forecast_timestamp)
-            : new Date(Date.now() + f.horizon_hours * 60 * 60 * 1000);
-          const label = forecastDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          futurePoints.push({
-            time: label,
-            timestamp: forecastDate.toISOString(),
-            forecast: Math.round(aqi),
-            isForecast: true,
-          });
-        });
+        const lastPastTimestamp = pastPoints.length
+          ? new Date(pastPoints[pastPoints.length - 1].timestamp!)
+          : null;
+        const hourly = interpolateHourlyForecast(forecasts, lastPastTimestamp, hours);
+        futurePoints.push(...hourly);
       }
 
       // ── Combine: past → "Now" marker → future ──────────────────
@@ -139,7 +187,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
     });
 
     return () => { cancelled = true; };
-  }, [cityKey, hours]);
+  }, [cityKey, hours, forecastOnly]);
 
   if (loading) return <p className="placeholder">Loading AQI trend…</p>;
   if (chartData.length === 0) return <p className="placeholder">No trend data available.</p>;
@@ -152,10 +200,12 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
     <div>
       {/* Legend labels */}
       <div style={{ display: "flex", gap: 20, marginBottom: 8, fontSize: 12, color: "var(--muted)" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ display: "inline-block", width: 24, height: 2, background: aqiColor(avgPast), borderRadius: 2 }} />
-          Past AQI (recorded)
-        </span>
+        {!forecastOnly && (
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ display: "inline-block", width: 24, height: 2, background: aqiColor(avgPast), borderRadius: 2 }} />
+            Past AQI (recorded)
+          </span>
+        )}
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ display: "inline-block", width: 24, borderTop: "2px dashed #059669" }} />
           Forecast (predicted)
@@ -212,7 +262,7 @@ export default function AQITrendChart({ cityKey, hours = 24 }: AQITrendChartProp
             name="Past AQI"
             stroke={aqiColor(avgPast)}
             strokeWidth={2.5}
-            dot={false}
+            dot={hours <= 24 ? { r: 2, fill: aqiColor(avgPast), strokeWidth: 1 } : false}
             activeDot={{ r: 4 }}
             connectNulls={false}
           />

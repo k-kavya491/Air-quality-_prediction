@@ -31,7 +31,7 @@ export default function Sidebar() {
   // Show different links based on active tab in Alerts & Forecast
   const m3TabLinks: Record<string, { id: string; icon: string; label: string }[]> = {
     overview: [
-      { id: "trend",   icon: "📈", label: "AQI History & Forecast" },
+      { id: "trend",   icon: "📈", label: "AQI Trends" },
       { id: "m3-map",  icon: "🗺️", label: "Air Quality Map" },
     ],
     alerts: [
@@ -43,7 +43,6 @@ export default function Sidebar() {
     ],
     forecast: [
       { id: "m3-forecast",       icon: "🔮", label: "1–24h Forecast" },
-      { id: "m3-forecast-trend", icon: "📈", label: "AQI History & Forecast" },
     ],
   };
 

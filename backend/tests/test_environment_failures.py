@@ -3,6 +3,7 @@ import pytest
 
 from services import environment
 from ingestion.errors import ExternalAPIError
+from ingestion import traffic_client
 
 
 def test_weather_failure_does_not_stop_other_providers(monkeypatch):
@@ -35,6 +36,8 @@ def test_weather_failure_does_not_stop_other_providers(monkeypatch):
 
 
 def test_all_provider_failures_raise_no_environmental_data(monkeypatch):
+    environment._cache = {}
+
     def fail_aqi(lat, lon):
         raise environment.air_quality.NoAirQualityData("AQI unavailable")
 
@@ -50,3 +53,43 @@ def test_all_provider_failures_raise_no_environmental_data(monkeypatch):
 
     with pytest.raises(environment.NoEnvironmentalData):
         environment.get_current_environmental_data(17.6868, 83.2183)
+
+
+def test_traffic_client_uses_cached_live_result_when_tomtom_fails(monkeypatch):
+    monkeypatch.setattr(
+        traffic_client.settings,
+        "TOMTOM_API_KEY",
+        "test-key",
+    )
+    traffic_client._traffic_cache = {}
+
+    cached = {
+        "current_speed_kmh": 32,
+        "free_flow_speed_kmh": 45,
+        "current_travel_time_seconds": 600,
+        "free_flow_travel_time_seconds": 400,
+        "confidence": 0.9,
+        "road_closed": False,
+        "functional_road_class": "FRC4",
+        "observed_at": "2026-12-14T00:00:00+00:00",
+        "source": "tomtom",
+        "stale": False,
+    }
+    traffic_client._traffic_cache[(17.6868, 83.2183)] = cached
+
+    class FailedResponse:
+        status_code = 500
+
+        def json(self):
+            return {}
+
+    monkeypatch.setattr(
+        traffic_client.requests,
+        "get",
+        lambda *args, **kwargs: FailedResponse(),
+    )
+
+    result = traffic_client.fetch_traffic(17.6868, 83.2183)
+
+    assert result["current_speed_kmh"] == 32
+    assert result["stale"] is True
